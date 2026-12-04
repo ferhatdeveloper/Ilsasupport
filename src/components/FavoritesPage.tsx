@@ -66,12 +66,12 @@ type ModalFile = {
 };
 
 const TXT_HINT =
-  'Dosyaya t\u0131klayarak indirme penceresini a\u00e7abilir veya y\u0131ld\u0131zla favorilerden \u00e7\u0131karabilirsiniz.';
+  'Dosyaya tıklayarak indirme penceresini açabilir veya yıldızla favorilerden çıkarabilirsiniz.';
 const TXT_EMPTY =
-  'Hen\u00fcz favori dosyan\u0131z yok. Dosyalar\u0131n yan\u0131ndaki y\u0131ld\u0131za t\u0131klay\u0131n.';
-const TXT_REMOVE = 'Kald\u0131r';
-const TXT_DOWNLOAD = '\u0130ndir';
-const TXT_DOWNLOAD_LOCKED = '\u0130ND\u0130RME';
+  'Henüz favori dosyanız yok. Dosyaların yanındaki yıldıza tıklayın.';
+const TXT_REMOVE = 'Kaldır';
+const TXT_DOWNLOAD = 'İndir';
+const TXT_DOWNLOAD_LOCKED = 'İNDİRME';
 
 export function FavoritesPage({
   user,
@@ -155,7 +155,7 @@ export function FavoritesPage({
         }
         void reloadFavoriteIds();
       } else if (!r.ok) {
-        alert(r.error || 'Favorilerden \u00e7\u0131kar\u0131lamad\u0131.');
+        alert(r.error || 'Favorilerden çıkarılamadı.');
       }
     } finally {
       setRemovingId(null);
@@ -171,7 +171,7 @@ export function FavoritesPage({
       return;
     }
     if (!hasDriveSource(item)) {
-      alert('Bu dosya i\u00e7in indirme ba\u011flant\u0131s\u0131 bulunamad\u0131.');
+      alert('Bu dosya için indirme bağlantısı bulunamadı.');
       return;
     }
 
@@ -226,7 +226,7 @@ export function FavoritesPage({
       const data = await response.json();
       if (!response.ok) {
         if (data?.errorCode === 'LOGIN_REQUIRED') {
-          setDownloadStatus(data?.error || 'Oturum ge\u00e7ersiz. Yeniden giri\u015f yap\u0131n.');
+          setDownloadStatus(data?.error || 'Oturum geçersiz. Yeniden giriş yapın.');
           onSignIn();
           return;
         }
@@ -235,14 +235,14 @@ export function FavoritesPage({
           return;
         }
         if (data?.errorCode === 'DAILY_LIMIT_EXCEEDED') {
-          alert(data?.error || 'G\u00fcnl\u00fck indirme limitiniz doldu.');
+          alert(data?.error || 'Günlük indirme limitiniz doldu.');
           return;
         }
         if (applyDriveFallbackUrl(modalFile)) {
-          setDownloadStatus('\u0130ndirme fallback ile ba\u015flat\u0131ld\u0131.');
+          setDownloadStatus('İndirme fallback ile başlatıldı.');
           return;
         }
-        alert(data?.error || '\u0130ndirme haz\u0131rl\u0131\u011f\u0131 ba\u015far\u0131s\u0131z.');
+        alert(data?.error || 'İndirme hazırlığı başarısız.');
         return;
       }
       if (
@@ -268,14 +268,14 @@ export function FavoritesPage({
           setDownloadFrameUrl(null);
           return;
         }
-        alert(opened.error || 'Resim Google Drive ba\u011flant\u0131s\u0131 a\u00e7\u0131lamad\u0131.');
+        alert(opened.error || 'Resim Google Drive bağlantısı açılamadı.');
         return;
       }
 
       if (isElectronShell()) {
         const ext = await openPreparedDownloadExternally(data);
         if (ext.ok) {
-          setDownloadStatus(ext.message || '\u0130ndirme taray\u0131c\u0131da ba\u015flat\u0131ld\u0131.');
+          setDownloadStatus(ext.message || 'İndirme tarayıcıda başlatıldı.');
           return;
         }
         if (applyDriveFallbackUrl(modalFile)) {
@@ -285,29 +285,29 @@ export function FavoritesPage({
           if (driveUrl) {
             const opened = await openUrlInSystemBrowser(driveUrl);
             if (opened.success) {
-              setDownloadStatus('\u0130ndirme varsay\u0131lan taray\u0131c\u0131da ba\u015flat\u0131ld\u0131.');
+              setDownloadStatus('İndirme varsayılan tarayıcıda başlatıldı.');
               return;
             }
           }
         }
-        alert(ext.error || '\u0130ndirme taray\u0131c\u0131da a\u00e7\u0131lamad\u0131.');
+        alert(ext.error || 'İndirme tarayıcıda açılamadı.');
         return;
       }
 
       const preparedUrl = resolvePreparedModalFrameUrl(data);
       if (preparedUrl) {
         setDownloadFrameUrl(preparedUrl);
-        setDownloadStatus('\u0130ndirme ekran\u0131 modal i\u00e7inde a\u00e7\u0131ld\u0131.');
+        setDownloadStatus('İndirme ekranı modal içinde açıldı.');
         return;
       }
       if (applyDriveFallbackUrl(modalFile)) {
-        setDownloadStatus('\u0130ndirme fallback ile modal i\u00e7inde ba\u015flat\u0131ld\u0131.');
+        setDownloadStatus('İndirme fallback ile modal içinde başlatıldı.');
         return;
       }
-      alert('\u0130ndirme ba\u015flat\u0131lamad\u0131.');
+      alert('İndirme başlatılamadı.');
     } catch (error) {
-      console.error('Favori indirme hatas\u0131:', error);
-      alert('\u0130ndirme s\u0131ras\u0131nda bir hata olu\u015ftu.');
+      console.error('Favori indirme hatası:', error);
+      alert('İndirme sırasında bir hata oluştu.');
     } finally {
       setPreparingDownload(false);
     }
@@ -354,14 +354,14 @@ export function FavoritesPage({
           Favorilerim
         </h1>
         <p className="text-gray-600 dark:text-gray-400 mb-8">
-          Dosyaya t\u0131klayarak indirme penceresini a\u00e7abilir veya y\u0131ld\u0131zla favorilerden \u00e7\u0131karabilirsiniz.
+          {TXT_HINT}
         </p>
 
         {loading ? (
-          <p className="text-gray-500">Y\u00fckleniyor\u2026</p>
+          <p className="text-gray-500">Yükleniyor…</p>
         ) : items.length === 0 ? (
           <div className="ilsa-surface p-8 text-center text-gray-500">
-            Hen\u00fcz favori dosyan\u0131z yok. Dosyalar\u0131n yan\u0131ndaki y\u0131ld\u0131za t\u0131klay\u0131n.
+            {TXT_EMPTY}
           </div>
         ) : (
           <ul className="space-y-3">
@@ -374,7 +374,7 @@ export function FavoritesPage({
                   type="button"
                   onClick={() => handleOpenDownload(item)}
                   className="flex items-start gap-3 min-w-0 flex-1 text-left rounded-lg hover:opacity-90 transition-opacity"
-                  title={premium ? 'Dosyay\u0131 a\u00e7 / indir' : 'Premium gerekir'}
+                  title={premium ? 'Dosyayı aç / indir' : 'Premium gerekir'}
                 >
                   <Star className="w-6 h-6 shrink-0 fill-yellow-400 stroke-yellow-500 text-yellow-400 mt-0.5" />
                   <div className="min-w-0">
@@ -389,7 +389,7 @@ export function FavoritesPage({
                     {item.meta?.brandName && (
                       <p className="text-sm text-gray-500 mt-1">
                         {String(item.meta.brandName)}
-                        {item.meta.categoryName ? ` \u00b7 ${item.meta.categoryName}` : ''}
+                        {item.meta.categoryName ? ` · ${item.meta.categoryName}` : ''}
                       </p>
                     )}
                     <p className="text-xs text-gray-400 mt-1">
@@ -406,7 +406,7 @@ export function FavoritesPage({
                   />
                   <button
                     type="button"
-                    title="Favorilerden \u00e7\u0131kar"
+                    title="Favorilerden çıkar"
                     disabled={removingId === item.fileId}
                     onClick={() => void removeFavorite(item)}
                     className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-medium border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50"
@@ -416,7 +416,7 @@ export function FavoritesPage({
                   </button>
                   <button
                     type="button"
-                    title={premium ? 'Dosyay\u0131 indir' : 'Premium \u00fcyelik gerekir'}
+                    title={premium ? 'Dosyayı indir' : 'Premium üyelik gerekir'}
                     disabled={!hasDriveSource(item)}
                     onClick={() => handleOpenDownload(item)}
                     className={`min-w-[110px] px-4 py-2 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all ${
