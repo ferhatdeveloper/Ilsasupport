@@ -61,17 +61,17 @@ export function AdminDownloadersModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-black/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
       onClick={onClose}
       role="presentation"
     >
       <div
-        className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl max-w-lg w-full max-h-[min(80vh,520px)] flex flex-col"
+        className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl w-full max-w-md max-h-[min(70vh,24rem)] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-labelledby="admin-downloaders-title"
       >
-        <div className="flex items-start justify-between gap-2 p-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-start justify-between gap-2 p-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
           <div className="min-w-0">
             <h3 id="admin-downloaders-title" className="font-semibold text-gray-900 dark:text-white text-sm">
               İndiren kullanıcılar
@@ -81,13 +81,13 @@ export function AdminDownloadersModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 shrink-0"
+            className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 flex-shrink-0"
             aria-label="Kapat"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-4 overflow-y-auto flex-1 min-h-[120px]">
+        <div className="p-4 overflow-y-auto min-h-0">
           {loading && <p className="text-sm text-gray-500">Yükleniyor…</p>}
           {error && !loading && <p className="text-sm text-red-600">{error}</p>}
           {!loading && !error && entries.length === 0 && (

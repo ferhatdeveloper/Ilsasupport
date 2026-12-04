@@ -763,6 +763,10 @@
     max-height: 80vh;
   }
 
+  .max-h-\[min\(70vh\,24rem\)\] {
+    max-height: min(70vh, 24rem);
+  }
+
   .max-h-\[90vh\] {
     max-height: 90vh;
   }
@@ -777,6 +781,10 @@
 
   .max-h-full {
     max-height: 100%;
+  }
+
+  .min-h-0 {
+    min-height: calc(var(--spacing) * 0);
   }
 
   .min-h-screen {
