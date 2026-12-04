@@ -23,12 +23,12 @@ import { MembershipBadge } from './MembershipBadge';
 import { CONTACT_MESSENGER_URL, VIRUS_TOOL_DOWNLOAD_URL } from '../constants/contactLinks';
 import { fetchBrandMarkaPaths, resolveBrandIconForGrid, type BrandMarkaPaths } from '../utils/marka_paths_client';
 import { useTheme } from '../contexts/ThemeContext';
-import { Sun, Moon, Download } from 'lucide-react';
+import { Sun, Moon, Download, Search } from 'lucide-react';
 import '../styles/modern-home.css';
 import { applySeo } from '../utils/seoDom';
 import { SEO_DEFAULT_DESCRIPTION, SEO_DEFAULT_TITLE, SEO_SITE_NAME } from '../constants/seoDefaults';
 
-/** Header "DOSYA ARA" kutusu — sayfa yenilense de metin kalır */
+/** Dosya ara kutusu — sayfa yenilense de metin kalır */
 const FILE_SEARCH_QUERY_KEY = 'ilsa-file-search-query';
 const SEARCH_DEBOUNCE_MS = 1400;
 
@@ -1052,11 +1052,11 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
               <div>
                 <h2>Markalar</h2>
               </div>
-              <div className="ilsa-modern-header-search-wrap">
-                <label className="ilsa-modern-header-search">
-                  <span>🔎</span>
+              <div className="ilsa-navbar-search-anchor">
+                <label className="ilsa-modern-top-search">
+                  <Search size={14} />
                   <input
-                    placeholder="DOSYA ARA"
+                    placeholder="Dosya ara..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onKeyDown={(e) => {
@@ -1064,9 +1064,6 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
                     }}
                   />
                 </label>
-                <button type="button" className="ilsa-modern-header-search-btn" onClick={handleSearchSubmit}>
-                  ARA
-                </button>
               </div>
             </div>
             <div className="ilsa-modern-brand-grid">
