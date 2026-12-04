@@ -46,6 +46,9 @@ import { fetchPublicSiteSettings } from './utils/siteSettingsClient';
 import { tryWebRememberSignIn } from './utils/webRememberMe';
 import { isAdminUser } from './utils/membership';
 
+/** verify-session en fazla dakikada bir. Üyelik rozeti bu çağrıyı tekrarlamaz. */
+const SESSION_CHECK_MS = 60_000;
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -73,6 +76,15 @@ function AppContent() {
   useNewFileToast(user);
 
   useEffect(() => {
+    if (!user?.id) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      void refreshUserMembership();
+    }, SESSION_CHECK_MS);
+    return () => window.clearInterval(id);
+  }, [user?.id]);
+
+  useEffect(() => {
     const disableContextMenu = (event: MouseEvent) => {
       event.preventDefault();
     };
@@ -96,8 +108,16 @@ function AppContent() {
     };
     const onUserUpdated = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      if (detail && typeof detail === 'object') setUser(detail);
-      else {
+      if (detail && typeof detail === 'object') {
+        setUser((prev) => {
+          try {
+            if (prev && JSON.stringify(prev) === JSON.stringify(detail)) return prev;
+          } catch {
+            /* ignore */
+          }
+          return detail;
+        });
+      } else {
         const local = getLocalUser();
         if (local) setUser(local);
       }

@@ -986,7 +986,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
                 <button type="button" className="ilsa-modern-profile-btn" onClick={openProfileOrAuth}>
                   <span className="ilsa-profile-name-row">
                     <span>{user.name || user.username || 'Kullanici'}</span>
-                    <MembershipBadge user={user} accessToken={accessToken} />
+                    <MembershipBadge user={user} />
                   </span>
                 </button>
               </>

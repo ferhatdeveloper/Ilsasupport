@@ -278,7 +278,7 @@ export function Header({
                 <User size={14} />
                 <span className="ilsa-profile-name-row">
                   <span>{user.name || user.username || 'Kullanici'}</span>
-                  <MembershipBadge user={user} accessToken={null} />
+                  <MembershipBadge user={user} />
                 </span>
               </button>
             )}
