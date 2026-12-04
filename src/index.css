@@ -767,6 +767,24 @@
     max-height: min(70vh, 24rem);
   }
 
+  .max-h-\[min\(70vh\,36rem\)\] {
+    max-height: min(70vh, 36rem);
+  }
+
+  /* Kategori modalı: gövde kayarken çubuk görünsün (ince overlay kaybolmasın). */
+  .max-h-\[min\(70vh\,36rem\)\] .overflow-y-auto {
+    scrollbar-color: #94a3b8 transparent;
+  }
+
+  .max-h-\[min\(70vh\,36rem\)\] .overflow-y-auto::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  .max-h-\[min\(70vh\,36rem\)\] .overflow-y-auto::-webkit-scrollbar-thumb {
+    background-color: #94a3b8;
+    border-radius: 999px;
+  }
+
   .max-h-\[90vh\] {
     max-height: 90vh;
   }
