@@ -3,14 +3,13 @@ import { User, Lock, Calendar, Crown, Shield, Save, X, Eye, EyeOff, Download, Sm
 import { apiFunctionsBase } from '../utils/supabase/info';
 import {
   applyAccessTokenRotation,
-  authenticatedFetch,
   buildOptionalAuthHeaders,
   clearSecureToken,
   getBearerForApi,
   revokeAllSessions,
 } from '../utils/secureApi';
 import { clearStoredJwtAccessToken } from '../utils/authTokens';
-import { startDownloadFromPreparePayload } from '../utils/startPreparedDownload';
+import { usePreparedDownloadModal } from '../hooks/usePreparedDownloadModal';
 import '../styles/modern-pages.css';
 
 interface ProfilePageProps {
@@ -48,8 +47,11 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
   const [downloads, setDownloads] = useState<DownloadRecord[]>([]);
   const [downloadsLoading, setDownloadsLoading] = useState(false);
   const [dismissingId, setDismissingId] = useState<string | null>(null);
-  const [redownloadingRecordId, setRedownloadingRecordId] = useState<string | null>(null);
   const [revokingSessions, setRevokingSessions] = useState(false);
+  const { openAndPrepare, preparingDownload, downloadModalFile, downloadModal } = usePreparedDownloadModal({
+    accessToken,
+    onError: (text) => setMessage({ type: 'error', text }),
+  });
 
   useEffect(() => {
     if (activeTab === 'downloads') {
@@ -129,29 +131,6 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
       window.setTimeout(() => onSignOut(), 800);
     } finally {
       setRevokingSessions(false);
-    }
-  };
-
-  const redownloadFile = async (recordId: string, fileId: string) => {
-    if (!fileId) return;
-    setRedownloadingRecordId(recordId);
-    setMessage(null);
-    try {
-      const response = await authenticatedFetch(
-        `${apiFunctionsBase}/request-download?fileId=${encodeURIComponent(fileId)}`,
-        { method: 'POST' },
-        accessToken,
-      );
-      const data = await response.json();
-      if (!response.ok) {
-        setMessage({ type: 'error', text: data.error || 'İndirme başlatılamadı' });
-        return;
-      }
-      startDownloadFromPreparePayload(data);
-    } catch {
-      setMessage({ type: 'error', text: 'İndirme sırasında bir hata oluştu' });
-    } finally {
-      setRedownloadingRecordId(null);
     }
   };
 
@@ -300,8 +279,8 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr]">
-          <aside className="ilsa-surface rounded-3xl p-3">
+        <div className={activeTab === 'downloads' ? 'ilsa-profile-layout' : 'ilsa-profile-layout ilsa-profile-layout--split'}>
+          <aside className="ilsa-surface ilsa-profile-nav rounded-3xl p-3">
             <div className="mb-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/70">
               <p className="text-sm font-semibold text-zinc-900 dark:text-white">{user.name}</p>
               <p className="mt-1 truncate text-xs text-zinc-500 dark:text-zinc-400">
@@ -338,7 +317,7 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
               </button>
               <button
                 onClick={() => setActiveTab('downloads')}
-                className={`w-full rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
+                className={`ilsa-profile-history-tab w-full rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
                   activeTab === 'downloads'
                     ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300'
                     : 'border-transparent text-zinc-600 hover:border-zinc-200 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:bg-zinc-800'
@@ -361,8 +340,8 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
             </button>
           </aside>
 
-          <section className="ilsa-surface rounded-3xl p-6 sm:p-7">
-            <div className="max-h-[calc(90vh-220px)] overflow-y-auto">
+          <section className="ilsa-surface ilsa-profile-panel rounded-3xl p-6 sm:p-7">
+            <div className="ilsa-profile-panel-scroll">
               {activeTab === 'profile' && (
                 <div className="space-y-6">
                   <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-6 dark:border-zinc-800 dark:bg-zinc-900/70">
@@ -521,7 +500,12 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
               )}
 
               {activeTab === 'downloads' && (
-                <div className="mx-auto max-w-xl">
+                <div className="ilsa-profile-downloads">
+                  {message?.type === 'error' && (
+                    <div className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
+                      {message.text}
+                    </div>
+                  )}
                   <h3 className="mb-3 text-base font-semibold text-zinc-900 dark:text-white">İndirilenler</h3>
 
                   {downloadsLoading ? (
@@ -536,15 +520,15 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
                       <p className="text-gray-600 dark:text-gray-400">İndirdiğiniz dosyalar burada görünecektir.</p>
                     </div>
                   ) : (
-                    <ul className="divide-y divide-zinc-200 dark:divide-zinc-700">
+                    <ul className="ilsa-profile-download-list divide-y divide-zinc-200 dark:divide-zinc-700">
                       {downloads.map((download) => (
-                        <li key={download.id} className="flex items-center gap-2 py-1.5">
+                        <li key={download.id} className="ilsa-profile-download-row">
                           <span className="w-5 shrink-0 text-center text-sm" aria-hidden>
                             {getFileTypeIcon(download.fileType)}
                           </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-sm text-zinc-900 dark:text-white">{download.fileName}</div>
-                            <div className="truncate text-[11px] text-zinc-500">
+                          <div className="ilsa-profile-download-copy">
+                            <div className="ilsa-profile-download-name text-zinc-900 dark:text-white">{download.fileName}</div>
+                            <div className="ilsa-profile-download-meta text-zinc-500">
                               {[download.categoryName, formatDownloadDateTime(download.downloadedAt), formatFileSize(download.size)]
                                 .filter(Boolean)
                                 .join(' · ')}
@@ -552,8 +536,14 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
                           </div>
                           <button
                             type="button"
-                            disabled={!download.fileId || redownloadingRecordId === download.id}
-                            onClick={() => redownloadFile(download.id, download.fileId)}
+                            disabled={!download.fileId || (preparingDownload && downloadModalFile?.id === download.fileId)}
+                            onClick={() => {
+                              setMessage(null);
+                              openAndPrepare({
+                                id: download.fileId,
+                                name: download.fileName,
+                              });
+                            }}
                             className="download-action-btn flex-shrink-0 flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 shadow-sm transition-all disabled:opacity-50"
                             title="İndir"
                             aria-label="İndir"
@@ -580,6 +570,7 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
           </section>
         </div>
       </div>
+      {downloadModal}
     </div>
   );
 }

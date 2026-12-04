@@ -300,3 +300,81 @@
 :root.light .ilsa-page .bg-white {
   background-color: #ffffff !important;
 }
+
+/* Profil: indirme listesi sayfa içerik genişliğini kullansın.
+   lg:grid-cols-[280px_1fr] index.css'te yok; burada gerçek ızgara. */
+.ilsa-profile-layout {
+  display: grid;
+  width: 100%;
+  max-width: none;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .ilsa-profile-layout--split {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+}
+
+.ilsa-profile-nav,
+.ilsa-profile-panel {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.ilsa-profile-history-tab {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ilsa-profile-downloads {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.ilsa-profile-download-list {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ilsa-profile-download-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.55rem 0;
+}
+
+.ilsa-profile-download-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ilsa-profile-download-name {
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ilsa-profile-download-meta {
+  margin-top: 0.1rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ilsa-profile-panel-scroll {
+  max-height: min(70vh, calc(100vh - 220px));
+  overflow-y: auto;
+}

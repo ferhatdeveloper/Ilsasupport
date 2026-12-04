@@ -1,34 +1,16 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Lock, BarChart2, ChevronRight, Crown, Download } from 'lucide-react';
 import { FavoriteStarButton } from './FavoriteStarButton';
 import { canDownloadFiles, openPremiumUpsell } from '../utils/membership';
 import { useFavorites } from '../hooks/useFavorites';
 import { apiFunctionsBase } from '../utils/supabase/info';
-import {
-  authenticatedFetch,
-  getBearerForApi,
-  isLoggedIn,
-} from '../utils/secureApi';
+import { authenticatedFetch, isLoggedIn } from '../utils/secureApi';
 import { readResponseJson } from '../utils/readResponseJson';
 import { AdminDownloadersModal } from './AdminDownloadersModal';
-import {
-  buildGoogleDriveDirectDownloadUrl,
-  buildGoogleDriveViewUrl,
-  extractGoogleDriveFileId,
-} from '../utils/googleDrive';
-import {
-  getDownloadIframeFrameProps,
-  looksLikeRasterImageFilename,
-  openPreparedDownloadExternally,
-  openGoogleDriveImageInNewTab,
-  openRasterImageDirectView,
-  resolvePreparedModalFrameUrl,
-} from '../utils/startPreparedDownload';
+import { openGoogleDriveImageInNewTab } from '../utils/startPreparedDownload';
 import { shouldOpenAsGoogleDriveImage } from '../utils/bilgiImageFlag';
-import { openUrlInSystemBrowser } from '../utils/electronBrowser';
-import { isElectronShell } from '../utils/secureApi';
 import { GridIconMedia } from './GridIconMedia';
-import { DownloadModal } from './DownloadModal';
+import { usePreparedDownloadModal } from '../hooks/usePreparedDownloadModal';
 import { fetchBrandMarkaPaths, resolveDirectoryIconForGrid, type BrandMarkaPaths } from '../utils/marka_paths_client';
 import '../styles/modern-pages.css';
 
@@ -69,17 +51,11 @@ export function FileList({
   /** Sunucu aramasından gelen klasör kartları */
   const [araFolders, setAraFolders] = useState([] as any[]);
   const [loading, setLoading] = useState(true);
-  const [downloadModalFile, setDownloadModalFile] = useState(null as {
-    id: string;
-    name: string;
-    notification?: string | null;
-    driveFileId?: string | null;
-    driveUrl?: string;
-  } | null);
-  const [preparingDownload, setPreparingDownload] = useState(false);
-  const [countdown, setCountdown] = useState(30);
-  const [downloadStatus, setDownloadStatus] = useState('');
-  const [downloadFrameUrl, setDownloadFrameUrl] = useState(null as string | null);
+  const { openDownloadModal, downloadModal } = usePreparedDownloadModal({
+    accessToken,
+    onLoginRequired: onShowAuth,
+    onPremiumRequired: () => openPremiumUpsell(onShowPremium),
+  });
   const [downloadersModal, setDownloadersModal] = useState(null as { id: string; name: string } | null);
   const [markaPaths, setMarkaPaths] = useState(null as BrandMarkaPaths | null);
   const isAdmin = user?.role === 'admin';
@@ -92,21 +68,6 @@ export function FileList({
   const [listFetchError, setListFetchError] = useState('');
   const listFiltersKey = `${brandId ?? ''}|${categoryId ?? ''}|${subcategoryId ?? ''}|${searchTerm.trim()}`;
   const lastListKeyRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!preparingDownload) return;
-    setCountdown(30);
-    const interval = window.setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [preparingDownload]);
 
   useEffect(() => {
     fetchBrandMarkaPaths().then(setMarkaPaths);
@@ -318,138 +279,14 @@ export function FileList({
       }
     }
 
-    setDownloadModalFile({
+    openDownloadModal({
       id: file.id,
       name: file.name,
       notification: file.notification,
       driveFileId: typeof file.driveFileId === 'string' ? file.driveFileId : null,
       driveUrl: file.driveWebViewUrl || file.googleDriveLink || '',
     });
-    setDownloadStatus('');
-    setDownloadFrameUrl(null);
-    setCountdown(30);
   };
-
-  type ModalFileShape = NonNullable<typeof downloadModalFile>;
-
-  const resolveDriveDirectDownloadUrl = (file: ModalFileShape): string | null => {
-    const idFromUrl = file.driveUrl ? extractGoogleDriveFileId(file.driveUrl) : null;
-    const driveId = file.driveFileId || idFromUrl;
-    if (!driveId) return null;
-    return buildGoogleDriveDirectDownloadUrl(driveId);
-  };
-
-  const applyDriveFallbackUrl = (file: ModalFileShape) => {
-    const driveDownloadUrl = resolveDriveDirectDownloadUrl(file);
-    if (!driveDownloadUrl) return false;
-    setDownloadFrameUrl(driveDownloadUrl);
-    return true;
-  };
-
-  const startPreparedDownload = useCallback(async () => {
-    const modalFile = downloadModalFile;
-    if (!modalFile || !getBearerForApi(accessToken)) return;
-    setPreparingDownload(true);
-    try {
-      const response = await authenticatedFetch(
-        `${apiFunctionsBase}/request-download?fileId=${modalFile.id}`,
-        { method: 'POST' },
-        accessToken,
-      );
-      const data = await response.json();
-      if (!response.ok) {
-        if (data?.errorCode === 'LOGIN_REQUIRED') {
-          setDownloadStatus(
-            data?.error ||
-              'Oturum geçersiz. Masaüstünden «Tarayıcıdan devam et» ile yeniden giriş yapın, sonra İndir’e basın.',
-          );
-          onShowAuth();
-          return;
-        }
-        if (data?.errorCode === 'PREMIUM_REQUIRED' || String(data?.error || '').includes('Premium')) {
-          openPremiumUpsell(onShowPremium);
-          return;
-        }
-        if (data?.errorCode === 'DAILY_LIMIT_EXCEEDED') {
-          alert(data?.error || 'Günlük indirme limitiniz doldu.');
-          return;
-        }
-        if (applyDriveFallbackUrl(modalFile)) {
-          setDownloadStatus('İndirme fallback ile başlatıldı. Lütfen tarayıcı indirmelerini kontrol edin.');
-          return;
-        }
-        alert(data?.error || 'İndirme hazırlığı başarısız.');
-        return;
-      }
-      if (
-        data.isImageEntry ||
-        shouldOpenAsGoogleDriveImage(modalFile.name, modalFile.notification)
-      ) {
-        const opened = await openRasterImageDirectView(modalFile.name, data, {
-          driveFileId: modalFile.driveFileId,
-          driveUrl: modalFile.driveUrl,
-          notification: modalFile.notification,
-        });
-        if (opened.ok) {
-          setDownloadModalFile(null);
-          setDownloadFrameUrl(null);
-          return;
-        }
-        const driveId =
-          modalFile.driveFileId || extractGoogleDriveFileId(modalFile.driveUrl || '');
-        const viewUrl = driveId ? buildGoogleDriveViewUrl(driveId) : null;
-        if (viewUrl) {
-          window.open(viewUrl, '_blank', 'noopener,noreferrer');
-          setDownloadModalFile(null);
-          setDownloadFrameUrl(null);
-          return;
-        }
-        alert(opened.error || 'Resim Google Drive bağlantısı açılamadı.');
-        return;
-      }
-
-      if (isElectronShell()) {
-        const ext = await openPreparedDownloadExternally(data);
-        if (ext.ok) {
-          setDownloadStatus(ext.message || 'İndirme tarayıcıda başlatıldı.');
-          return;
-        }
-        const driveUrl = resolveDriveDirectDownloadUrl(modalFile);
-        if (driveUrl) {
-          const opened = await openUrlInSystemBrowser(driveUrl);
-          if (opened.success) {
-            setDownloadStatus('İndirme varsayılan tarayıcınızda başlatıldı.');
-            return;
-          }
-        }
-        alert(ext.error || 'İndirme tarayıcıda açılamadı.');
-        return;
-      }
-
-      const preparedUrl = resolvePreparedModalFrameUrl(data);
-
-      if (preparedUrl) {
-        setDownloadFrameUrl(preparedUrl);
-        setDownloadStatus('İndirme ekranı modal içinde açıldı.');
-        return;
-      }
-
-      if (applyDriveFallbackUrl(modalFile)) {
-        setDownloadStatus('İndirme fallback ile modal içinde başlatıldı.');
-        return;
-      }
-      alert('İndirme başlatılamadı. Lütfen tekrar deneyin.');
-    } catch (error) {
-      console.error('İndirme hazırlığı hatası:', error);
-      alert('İndirme sırasında bir hata oluştu.');
-    } finally {
-      setPreparingDownload(false);
-    }
-  }, [downloadModalFile, accessToken, onShowAuth, onShowPremium]);
-
-  const handleModalDownloadClick = useCallback(() => {
-    void startPreparedDownload();
-  }, [startPreparedDownload]);
 
   if (loading) {
     return (
@@ -754,23 +591,7 @@ export function FileList({
         onClose={() => setDownloadersModal(null)}
       />
 
-      <DownloadModal
-        isOpen={!!downloadModalFile}
-        preparingDownload={preparingDownload}
-        countdown={countdown}
-        downloadStatus={downloadStatus}
-        downloadFrameUrl={downloadFrameUrl}
-        onClose={() => {
-          setDownloadModalFile(null);
-          setDownloadFrameUrl(null);
-          setDownloadStatus('');
-          setPreparingDownload(false);
-        }}
-        frameFileName={downloadModalFile?.name ?? null}
-        externalBrowserHint={isElectronShell()}
-        onStartDownload={handleModalDownloadClick}
-        getFrameProps={getDownloadIframeFrameProps}
-      />
+      {downloadModal}
     </div>
   );
 }

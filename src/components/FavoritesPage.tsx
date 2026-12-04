@@ -1,28 +1,15 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { Star, ArrowLeft, Download, Lock, Trash2 } from 'lucide-react';
 import { apiFunctionsBase } from '../utils/supabase/info';
-import { authenticatedFetch, getBearerForApi, isElectronShell } from '../utils/secureApi';
+import { authenticatedFetch, getBearerForApi } from '../utils/secureApi';
 import { canDownloadFiles, openPremiumUpsell } from '../utils/membership';
 import { useFavorites } from '../hooks/useFavorites';
 import { FavoriteStarButton } from './FavoriteStarButton';
-import { DownloadModal } from './DownloadModal';
 import { Header } from './Header';
 import { Footer } from './Footer';
-import {
-  getDownloadIframeFrameProps,
-  looksLikeRasterImageFilename,
-  openPreparedDownloadExternally,
-  openGoogleDriveImageInNewTab,
-  openRasterImageDirectView,
-  resolvePreparedModalFrameUrl,
-} from '../utils/startPreparedDownload';
+import { openGoogleDriveImageInNewTab } from '../utils/startPreparedDownload';
 import { shouldOpenAsGoogleDriveImage } from '../utils/bilgiImageFlag';
-import { openUrlInSystemBrowser } from '../utils/electronBrowser';
-import {
-  buildGoogleDriveDirectDownloadUrl,
-  buildGoogleDriveViewUrl,
-  extractGoogleDriveFileId,
-} from '../utils/googleDrive';
+import { usePreparedDownloadModal } from '../hooks/usePreparedDownloadModal';
 import '../styles/modern-pages.css';
 
 type FavoriteRow = {
@@ -57,14 +44,6 @@ interface FavoritesPageProps {
   onShowAdmin?: () => void;
 }
 
-type ModalFile = {
-  id: string;
-  name: string;
-  notification?: string | null;
-  driveFileId?: string | null;
-  driveUrl?: string;
-};
-
 const TXT_EMPTY =
   'Henüz favori dosyanız yok. Dosyaların yanındaki yıldıza tıklayın.';
 const TXT_REMOVE = 'Kaldır';
@@ -96,12 +75,11 @@ export function FavoritesPage({
   const [removingId, setRemovingId] = useState<string | null>(null);
   const premium = canDownloadFiles(user, accessToken);
   const { toggleFavorite, load: reloadFavoriteIds } = useFavorites(accessToken);
-
-  const [downloadModalFile, setDownloadModalFile] = useState<ModalFile | null>(null);
-  const [preparingDownload, setPreparingDownload] = useState(false);
-  const [countdown, setCountdown] = useState(30);
-  const [downloadStatus, setDownloadStatus] = useState('');
-  const [downloadFrameUrl, setDownloadFrameUrl] = useState<string | null>(null);
+  const { downloadModalFile, openDownloadModal, closeDownloadModal, downloadModal } = usePreparedDownloadModal({
+    accessToken,
+    onLoginRequired: onSignIn,
+    onPremiumRequired: () => openPremiumUpsell(onShowPremium),
+  });
 
   const loadFavorites = async () => {
     if (!getBearerForApi(accessToken)) {
@@ -127,15 +105,6 @@ export function FavoritesPage({
     void loadFavorites();
   }, [accessToken]);
 
-  useEffect(() => {
-    if (!preparingDownload) return;
-    setCountdown(30);
-    const interval = window.setInterval(() => {
-      setCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [preparingDownload]);
-
   const removeFavorite = async (item: FavoriteRow) => {
     if (removingId) return;
     setRemovingId(item.fileId);
@@ -148,8 +117,7 @@ export function FavoritesPage({
       if (r.ok && !r.favorited) {
         setItems((prev) => prev.filter((x) => x.fileId !== item.fileId));
         if (downloadModalFile?.id === item.fileId) {
-          setDownloadModalFile(null);
-          setDownloadFrameUrl(null);
+          closeDownloadModal();
         }
         void reloadFavoriteIds();
       } else if (!r.ok) {
@@ -191,129 +159,14 @@ export function FavoritesPage({
       }
     }
 
-    setDownloadModalFile({
+    openDownloadModal({
       id: String(item.fileId),
       name: fileName,
       notification: item.notification,
       driveFileId: item.driveFileId ?? null,
       driveUrl: item.driveWebViewUrl || item.googleDriveLink || '',
     });
-    setDownloadStatus('');
-    setDownloadFrameUrl(null);
-    setCountdown(30);
   };
-
-  const applyDriveFallbackUrl = (file: ModalFile) => {
-    const idFromUrl = file.driveUrl ? extractGoogleDriveFileId(file.driveUrl) : null;
-    const driveId = file.driveFileId || idFromUrl;
-    if (!driveId) return false;
-    setDownloadFrameUrl(buildGoogleDriveDirectDownloadUrl(driveId));
-    return true;
-  };
-
-  const startPreparedDownload = useCallback(async () => {
-    const modalFile = downloadModalFile;
-    if (!modalFile || !getBearerForApi(accessToken)) return;
-    setPreparingDownload(true);
-    try {
-      const response = await authenticatedFetch(
-        `${apiFunctionsBase}/request-download?fileId=${modalFile.id}`,
-        { method: 'POST' },
-        accessToken,
-      );
-      const data = await response.json();
-      if (!response.ok) {
-        if (data?.errorCode === 'LOGIN_REQUIRED') {
-          setDownloadStatus(data?.error || 'Oturum geçersiz. Yeniden giriş yapın.');
-          onSignIn();
-          return;
-        }
-        if (data?.errorCode === 'PREMIUM_REQUIRED' || String(data?.error || '').includes('Premium')) {
-          openPremiumUpsell(onShowPremium);
-          return;
-        }
-        if (data?.errorCode === 'DAILY_LIMIT_EXCEEDED') {
-          alert(data?.error || 'Günlük indirme limitiniz doldu.');
-          return;
-        }
-        if (applyDriveFallbackUrl(modalFile)) {
-          setDownloadStatus('İndirme fallback ile başlatıldı.');
-          return;
-        }
-        alert(data?.error || 'İndirme hazırlığı başarısız.');
-        return;
-      }
-      if (
-        data.isImageEntry ||
-        shouldOpenAsGoogleDriveImage(modalFile.name, modalFile.notification)
-      ) {
-        const opened = await openRasterImageDirectView(modalFile.name, data, {
-          driveFileId: modalFile.driveFileId,
-          driveUrl: modalFile.driveUrl,
-          notification: modalFile.notification,
-        });
-        if (opened.ok) {
-          setDownloadModalFile(null);
-          setDownloadFrameUrl(null);
-          return;
-        }
-        const driveId =
-          modalFile.driveFileId || extractGoogleDriveFileId(modalFile.driveUrl || '');
-        const viewUrl = driveId ? buildGoogleDriveViewUrl(driveId) : null;
-        if (viewUrl) {
-          window.open(viewUrl, '_blank', 'noopener,noreferrer');
-          setDownloadModalFile(null);
-          setDownloadFrameUrl(null);
-          return;
-        }
-        alert(opened.error || 'Resim Google Drive bağlantısı açılamadı.');
-        return;
-      }
-
-      if (isElectronShell()) {
-        const ext = await openPreparedDownloadExternally(data);
-        if (ext.ok) {
-          setDownloadStatus(ext.message || 'İndirme tarayıcıda başlatıldı.');
-          return;
-        }
-        if (applyDriveFallbackUrl(modalFile)) {
-          const driveId =
-            modalFile.driveFileId || extractGoogleDriveFileId(modalFile.driveUrl || '');
-          const driveUrl = driveId ? buildGoogleDriveDirectDownloadUrl(driveId) : null;
-          if (driveUrl) {
-            const opened = await openUrlInSystemBrowser(driveUrl);
-            if (opened.success) {
-              setDownloadStatus('İndirme varsayılan tarayıcıda başlatıldı.');
-              return;
-            }
-          }
-        }
-        alert(ext.error || 'İndirme tarayıcıda açılamadı.');
-        return;
-      }
-
-      const preparedUrl = resolvePreparedModalFrameUrl(data);
-      if (preparedUrl) {
-        setDownloadFrameUrl(preparedUrl);
-        setDownloadStatus('İndirme ekranı modal içinde açıldı.');
-        return;
-      }
-      if (applyDriveFallbackUrl(modalFile)) {
-        setDownloadStatus('İndirme fallback ile modal içinde başlatıldı.');
-        return;
-      }
-      alert('İndirme başlatılamadı.');
-    } catch (error) {
-      console.error('Favori indirme hatası:', error);
-      alert('İndirme sırasında bir hata oluştu.');
-    } finally {
-      setPreparingDownload(false);
-    }
-  }, [downloadModalFile, accessToken, onSignIn, onShowPremium]);
-
-  const handleModalDownloadClick = useCallback(() => {
-    void startPreparedDownload();
-  }, [startPreparedDownload]);
 
   return (
     <div className="ilsa-modern-page">
@@ -441,23 +294,7 @@ export function FavoritesPage({
       </div>
       <Footer />
 
-      <DownloadModal
-        isOpen={!!downloadModalFile}
-        preparingDownload={preparingDownload}
-        countdown={countdown}
-        downloadStatus={downloadStatus}
-        downloadFrameUrl={downloadFrameUrl}
-        frameFileName={downloadModalFile?.name ?? null}
-        externalBrowserHint={isElectronShell()}
-        onClose={() => {
-          setDownloadModalFile(null);
-          setDownloadFrameUrl(null);
-          setDownloadStatus('');
-          setPreparingDownload(false);
-        }}
-        onStartDownload={handleModalDownloadClick}
-        getFrameProps={getDownloadIframeFrameProps}
-      />
+      {downloadModal}
     </div>
   );
 }
