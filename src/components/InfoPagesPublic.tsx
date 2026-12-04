@@ -58,7 +58,7 @@ export function InfoPagesPublic({ onBack }: InfoPagesPublicProps) {
   if (selectedSlug && detail) {
     return (
       <div className="ilsa-page">
-        <div className="ilsa-page-container max-w-3xl">
+        <div className="ilsa-page-container">
         <button
           type="button"
           onClick={() => setSelectedSlug(null)}
@@ -78,7 +78,7 @@ export function InfoPagesPublic({ onBack }: InfoPagesPublicProps) {
 
   return (
     <div className="ilsa-page">
-      <div className="ilsa-page-container max-w-4xl">
+      <div className="ilsa-page-container">
       <button
         type="button"
         onClick={onBack}

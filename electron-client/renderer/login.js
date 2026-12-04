@@ -46,7 +46,7 @@ async function invokeContinue(fn, busyLabel) {
   if (typeof fn !== 'function') {
     return {
       success: false,
-      error: 'Bu sürüm güncel değil. Lütfen siteden yeni portable indirin.',
+      error: 'Bu sürüm güncel değil. Lütfen siteden yeni sürümü indirin.',
     };
   }
   setContinueBusy(true);
@@ -107,7 +107,7 @@ function setupOptionalUpdateBanner() {
     btnDl.disabled = false;
     btnLater.disabled = false;
     if (result?.success) {
-      progress.textContent = `Kaydedildi: ${result.filename || result.path}. Eski portable’ı kapatıp bu dosyayı çalıştırın.`;
+      progress.textContent = `Kaydedildi: ${result.filename || result.path}. Eski uygulamayı kapatıp bu dosyayı çalıştırın.`;
       showMsg('success', 'Güncelleme indirildi. Yeni dosyayı çalıştırın.');
     } else {
       progress.textContent = result?.error || 'İndirme başarısız';
@@ -130,15 +130,8 @@ setupOptionalUpdateBanner();
 
 (async () => {
   const ver = await window.ilsaDesktop.getAppVersion?.();
-  const hw = await window.ilsaDesktop.getHardwareId?.();
   const note = document.querySelector('.hw-note');
-  if (note) {
-    const parts = [];
-    if (ver) parts.push(`Sürüm ${ver}`);
-    parts.push('Portable ilk açılışta 30–60 sn sürebilir.');
-    if (hw) parts.push(`Cihaz ID: ${hw}`);
-    note.textContent = parts.join(' — ');
-  }
+  if (note) note.textContent = ver ? `Sürüm ${ver}` : 'Sürüm';
 })();
 
 $('form-signin').addEventListener('submit', async (e) => {
@@ -195,7 +188,7 @@ $('form-signin').addEventListener('submit', async (e) => {
       a.className = 'btn primary';
       a.style.marginTop = '12px';
       a.style.display = 'inline-block';
-      a.textContent = 'Yeni portable indir';
+      a.textContent = 'Yeni sürümü indir';
       a.onclick = (ev) => {
         ev.preventDefault();
         window.ilsaDesktop.openDownloadUrl?.() || window.open(result.downloadUrl, '_blank');
@@ -207,10 +200,6 @@ $('form-signin').addEventListener('submit', async (e) => {
   } else {
     const detail = result.errorCode ? ` (${result.errorCode})` : '';
     let msg = (result.error || 'Giriş başarısız') + detail;
-    if (result.errorCode === 'HARDWARE_MISMATCH' || result.errorCode === 'DEVICE_PENDING_APPROVAL') {
-      const hw = await window.ilsaDesktop.getHardwareId?.();
-      if (hw) msg += `\n\nYöneticiye iletin: Cihaz ID ${hw}`;
-    }
     if (result.errorCode === 'DEVICE_SIGNATURE_INVALID') {
       msg += '\n\nBilgisayar saatini internet saatiyle eşitleyin (Ayarlar → Tarih ve saat).';
     }

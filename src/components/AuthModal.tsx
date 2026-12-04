@@ -178,7 +178,7 @@ export function AuthModal({ view, onClose, onSignIn, onSwitchView }: AuthModalPr
             </p>
             <DesktopAppDownload />
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Portable sürüm (~73 MB) — Windows 64-bit
+              Masaüstü sürüm (~73 MB) — Windows 64-bit
             </p>
           </div>
         ) : (

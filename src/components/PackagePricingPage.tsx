@@ -47,7 +47,7 @@ export function PackagePricingPage({ onBack }: PackagePricingPageProps) {
   return (
     <div className="ilsa-page text-zinc-900 dark:text-zinc-100">
       <div className="border-b border-zinc-800 bg-[#0b1525]/90 backdrop-blur sticky top-[57px] z-40">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
+        <div className="py-3 flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
@@ -59,7 +59,7 @@ export function PackagePricingPage({ onBack }: PackagePricingPageProps) {
         </div>
       </div>
 
-      <div className="ilsa-page-container max-w-[1400px] py-6 sm:py-10">
+      <div className="ilsa-page-container">
         {loadError && (
           <p className="text-center text-sm text-amber-700 dark:text-amber-400 mb-4">{loadError}</p>
         )}

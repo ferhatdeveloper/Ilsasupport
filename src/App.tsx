@@ -266,7 +266,7 @@ function AppContent() {
       const canSign = fromElectronShell || isElectronShell() || port != null;
       if (!canSign) {
         alert(
-          'Güvenli oturum için masaüstü uygulaması gerekli. Lütfen ILSA Support portable ile tekrar giriş yapın.',
+          'Güvenli oturum için masaüstü uygulaması gerekli. Lütfen ILSA Support masaüstü uygulaması ile tekrar giriş yapın.',
         );
         clearSecureToken();
         setLoading(false);

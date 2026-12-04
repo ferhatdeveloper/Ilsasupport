@@ -61,7 +61,7 @@ function NewFileBadge({ compact = false }: { compact?: boolean }) {
   const heightPx = compact ? 36 : 40;
   const maxWidthPx = Math.round(heightPx * 2.45);
   return (
-    <span className="yeni-file-badge inline-flex shrink-0 items-center align-middle leading-none">
+    <span className="yeni-file-badge ilsa-yeni-glow inline-flex shrink-0 items-center align-middle leading-none">
       <img
         src="/img/yeni-badge.png?v=9"
         alt="YENİ"

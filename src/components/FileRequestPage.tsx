@@ -111,7 +111,8 @@ export function FileRequestPage({
   };
 
   return (
-    <div className="ilsa-page">
+    <div className="ilsa-modern-page">
+      <div className="ilsa-modern-shell">
       <Header
         user={user}
         onSignIn={onSignIn}
@@ -131,7 +132,7 @@ export function FileRequestPage({
         onSearchChange={onSearchChange}
       />
 
-      <main className="ilsa-modern-shell py-8 px-4 max-w-2xl mx-auto">
+      <main className="ilsa-subpage-body">
         <button
           type="button"
           onClick={onBack}
@@ -219,6 +220,7 @@ export function FileRequestPage({
           </section>
         )}
       </main>
+      </div>
       <Footer />
     </div>
   );

@@ -17,7 +17,7 @@ export async function openUrlInSystemBrowser(
     if (typeof window.ilsaOpenExternalUrl !== 'function') {
       return {
         success: false,
-        error: 'Masaüstü köprüsü bulunamadı. Uygulamayı güncel portable ile yeniden başlatın.',
+        error: 'Masaüstü köprüsü bulunamadı. Uygulamayı güncel sürümle yeniden başlatın.',
       };
     }
     try {

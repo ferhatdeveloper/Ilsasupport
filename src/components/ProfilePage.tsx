@@ -271,7 +271,7 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
 
   return (
     <div className="ilsa-page">
-      <div className="ilsa-page-container max-w-7xl">
+      <div className="ilsa-page-container">
         <div className="ilsa-surface mb-6 rounded-3xl p-6 sm:p-8">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-4">
