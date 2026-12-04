@@ -130,6 +130,11 @@
   display: none;
 }
 
+/* İç sayfa sağ kümesi anasayfa çerçevesine girer; sıra bozulmasın diye kutu üretmez */
+.ilsa-nav-actions-flat {
+  display: contents;
+}
+
 .ilsa-modern-logo {
   display: flex;
   flex-direction: column;

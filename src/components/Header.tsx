@@ -203,6 +203,8 @@ export function Header({
           </nav>
 
           <div className="ilsa-modern-nav-actions">
+            {/* Anasayfa çerçevesindeki düğme ölçüsü; hamburger bu kutunun dışında */}
+            <div className="ilsa-modern-frame ilsa-nav-actions-flat">
             {user ? (
               <>
                 {onShowDownloadHistory && (
@@ -251,6 +253,7 @@ export function Header({
                 ÇIKIŞ YAP
               </button>
             )}
+            </div>
             <button
               type="button"
               className="ilsa-modern-icon-btn ilsa-mobile-menu-toggle"

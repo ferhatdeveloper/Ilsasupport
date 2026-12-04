@@ -4224,3 +4224,8 @@ select {
     box-shadow: none;
   }
 }
+
+/* İç sayfa sağ kümesi: kutu üretmeden anasayfa çerçevesine bağlanır */
+.ilsa-nav-actions-flat {
+  display: contents;
+}
