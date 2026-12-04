@@ -12,6 +12,7 @@ interface FileRequestPageProps {
   accessToken: string;
   searchTerm: string;
   onSearchChange: (term: string) => void;
+  onSearchSubmit?: (term?: string) => void;
   onBack: () => void;
   onSignIn: () => void;
   onSignUp: () => void;
@@ -33,6 +34,7 @@ export function FileRequestPage({
   accessToken,
   searchTerm,
   onSearchChange,
+  onSearchSubmit,
   onBack,
   onSignIn,
   onSignUp,
@@ -111,7 +113,8 @@ export function FileRequestPage({
   };
 
   return (
-    <div className="ilsa-page">
+    <div className="ilsa-modern-page">
+      <div className="ilsa-modern-shell">
       <Header
         user={user}
         onSignIn={onSignIn}
@@ -129,9 +132,10 @@ export function FileRequestPage({
         onGoHome={onGoHome}
         searchTerm={searchTerm}
         onSearchChange={onSearchChange}
+        onSearchSubmit={onSearchSubmit}
       />
 
-      <main className="ilsa-modern-shell py-8 px-4 max-w-2xl mx-auto">
+      <main className="ilsa-subpage-body">
         <button
           type="button"
           onClick={onBack}
@@ -219,6 +223,7 @@ export function FileRequestPage({
           </section>
         )}
       </main>
+      </div>
       <Footer />
     </div>
   );

@@ -7,6 +7,7 @@ import { adminFetch } from '../../utils/adminApi';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAdminPageLoad } from '../../hooks/useAdminPageLoad';
 import { formatPlanLabel } from '../../utils/turkishLabels';
+import { matchesMembershipExpiryFilter } from '../../utils/membershipExpiry';
 
 interface User {
   id: string;
@@ -68,7 +69,9 @@ export function AdminUsersPage() {
   const [onlineCount, setOnlineCount] = useState(0);
   const { loading, beginLoad, endLoad } = useAdminPageLoad();
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterPlan, setFilterPlan] = useState<'all' | 'free' | 'premium' | 'admin'>('all');
+  const [filterPlan, setFilterPlan] = useState<
+    'all' | 'free' | 'premium' | 'admin' | 'expired' | 'expiring'
+  >('all');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [showDownloadsModal, setShowDownloadsModal] = useState(false);
@@ -236,7 +239,10 @@ export function AdminUsersPage() {
     const q = searchQuery.toLowerCase();
     const matchesSearch = u.includes(q) || em.includes(q) ||
                          user.name.toLowerCase().includes(q);
-    const matchesPlan = filterPlan === 'all' || user.plan === filterPlan;
+    const matchesPlan =
+      filterPlan === 'expired' || filterPlan === 'expiring'
+        ? matchesMembershipExpiryFilter(user, filterPlan)
+        : filterPlan === 'all' || user.plan === filterPlan;
     return matchesSearch && matchesPlan;
   });
 
@@ -362,6 +368,8 @@ export function AdminUsersPage() {
             <option value="free">Free</option>
             <option value="premium">Premium</option>
             <option value="admin">Admin</option>
+            <option value="expired">Üyeliği bitenler</option>
+            <option value="expiring">Üyeliği bitmeye yakın olanlar</option>
           </select>
         </div>
 
@@ -458,13 +466,21 @@ export function AdminUsersPage() {
                           {new Date(user.expiresAt).toLocaleDateString('tr-TR')}
                         </div>
                         <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-slate-600'}`}>
-                          {Math.max(
-                            0,
-                            Math.ceil(
-                              (new Date(user.expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
-                            ),
-                          )}{' '}
-                          gün kaldı
+                          {matchesMembershipExpiryFilter(user, 'expired') ? (
+                            <span className={isDark ? 'font-medium text-red-400' : 'font-medium text-red-700'}>
+                              Süresi doldu
+                            </span>
+                          ) : (
+                            <>
+                              {Math.max(
+                                0,
+                                Math.ceil(
+                                  (new Date(user.expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+                                ),
+                              )}{' '}
+                              gün kaldı
+                            </>
+                          )}
                         </div>
                       </div>
                     ) : user.plan === 'premium' ? (

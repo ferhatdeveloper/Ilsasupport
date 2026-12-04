@@ -1,18 +1,24 @@
-/** Görsel dosyasını yükler (EXIF yönü tarayıcıda uygulanır) */
+/** Görsel dosyasını yükler (EXIF yönü tarayıcıda uygulanır).
+ * Blob adresi burada bırakılır: önizleme `<img>` aynı adresi kullanır.
+ * Çağıran, iş bitince `revokeImageObjectUrl` ile serbest bırakır.
+ */
 export function loadImageFromFile(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
-    };
+    img.onload = () => resolve(img);
     img.onerror = () => {
       URL.revokeObjectURL(url);
       reject(new Error('Görsel okunamadı'));
     };
     img.src = url;
   });
+}
+
+export function revokeImageObjectUrl(img: HTMLImageElement | null | undefined) {
+  const src = img?.src;
+  if (!src || !src.startsWith('blob:')) return;
+  URL.revokeObjectURL(src);
 }
 
 /** 0–1 aralığında kaynak görsel üzerinde kırpma alanı */

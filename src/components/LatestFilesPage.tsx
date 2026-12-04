@@ -5,31 +5,13 @@ import { canDownloadFiles, openPremiumUpsell } from '../utils/membership';
 import { useFavorites } from '../hooks/useFavorites';
 import { motion } from 'motion/react';
 import { apiFunctionsBase } from '../utils/supabase/info';
-import {
-  authenticatedFetch,
-  getBearerForApi,
-  isLoggedIn,
-} from '../utils/secureApi';
+import { authenticatedFetch, isLoggedIn } from '../utils/secureApi';
 import { AdminDownloadersModal } from './AdminDownloadersModal';
-import {
-  getDownloadIframeFrameProps,
-  looksLikeRasterImageFilename,
-  openPreparedDownloadExternally,
-  openGoogleDriveImageInNewTab,
-  openRasterImageDirectView,
-  resolvePreparedModalFrameUrl,
-} from '../utils/startPreparedDownload';
+import { openGoogleDriveImageInNewTab } from '../utils/startPreparedDownload';
 import { shouldOpenAsGoogleDriveImage } from '../utils/bilgiImageFlag';
-import { openUrlInSystemBrowser } from '../utils/electronBrowser';
-import { isElectronShell } from '../utils/secureApi';
-import { DownloadModal } from './DownloadModal';
-import {
-  buildGoogleDriveDirectDownloadUrl,
-  buildGoogleDriveViewUrl,
-  extractGoogleDriveFileId,
-} from '../utils/googleDrive';
+import { usePreparedDownloadModal } from '../hooks/usePreparedDownloadModal';
 import { fetchBrandMarkaPaths, resolveDirectoryIconForGrid, type BrandMarkaPaths } from '../utils/marka_paths_client';
-import { NEW_FILE_BADGE_COUNT, isNewFileByIndex } from '../constants/newFiles';
+import { LATEST_FILES_LIMIT, NEW_FILE_BADGE_COUNT, isNewFileByIndex } from '../constants/newFiles';
 
 interface LatestFilesPageProps {
   user: any | null;
@@ -61,7 +43,7 @@ function NewFileBadge({ compact = false }: { compact?: boolean }) {
   const heightPx = compact ? 36 : 40;
   const maxWidthPx = Math.round(heightPx * 2.45);
   return (
-    <span className="yeni-file-badge inline-flex shrink-0 items-center align-middle leading-none">
+    <span className="yeni-file-badge ilsa-yeni-red inline-flex shrink-0 items-center align-middle leading-none">
       <img
         src="/img/yeni-badge.png?v=9"
         alt="YENİ"
@@ -95,17 +77,11 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
   const [files, setFiles] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list'); // Varsayılan: list
-  const [downloadModalFile, setDownloadModalFile] = useState<{
-    id: string;
-    name: string;
-    notification?: string | null;
-    driveFileId?: string | null;
-    driveUrl?: string;
-  } | null>(null);
-  const [preparingDownload, setPreparingDownload] = useState(false);
-  const [countdown, setCountdown] = useState(30);
-  const [downloadStatus, setDownloadStatus] = useState<string>('');
-  const [downloadFrameUrl, setDownloadFrameUrl] = useState<string | null>(null);
+  const { openDownloadModal, downloadModal } = usePreparedDownloadModal({
+    accessToken,
+    onLoginRequired: onShowAuth,
+    onPremiumRequired: () => openPremiumUpsell(onShowPremium),
+  });
   const [downloadersModal, setDownloadersModal] = useState<{ id: string; name: string } | null>(null);
   const [markaPaths, setMarkaPaths] = useState<BrandMarkaPaths | null>(null);
   const isAdmin = user?.role === 'admin';
@@ -147,21 +123,6 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
     return manualMap[key] || '';
   };
 
-  useEffect(() => {
-    if (!preparingDownload) return;
-    setCountdown(30);
-    const interval = window.setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [preparingDownload]);
-
   const filesRef = useRef<FileItem[]>([]);
   filesRef.current = files;
 
@@ -174,7 +135,7 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
     try {
       if (showSkeleton) setLoading(true);
       const response = await authenticatedFetch(
-        `${apiFunctionsBase}/latest-files?limit=50`,
+        `${apiFunctionsBase}/latest-files?limit=${LATEST_FILES_LIMIT}`,
         {},
         accessToken,
       );
@@ -244,136 +205,14 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
       }
     }
 
-    setDownloadModalFile({
+    openDownloadModal({
       id: String(file.id),
       name: file.name,
       notification: file.notification,
       driveFileId: typeof file.driveFileId === 'string' ? file.driveFileId : null,
       driveUrl: file.driveWebViewUrl || file.googleDriveLink || '',
     });
-    setDownloadStatus('');
-    setDownloadFrameUrl(null);
-    setCountdown(30);
   };
-
-  type ModalFileShape = NonNullable<typeof downloadModalFile>;
-
-  const applyDriveFallbackUrl = (file: ModalFileShape) => {
-    const idFromUrl = file.driveUrl ? extractGoogleDriveFileId(file.driveUrl) : null;
-    const driveId = file.driveFileId || idFromUrl;
-    if (!driveId) return false;
-    setDownloadFrameUrl(buildGoogleDriveDirectDownloadUrl(driveId));
-    return true;
-  };
-
-  const startPreparedDownload = useCallback(async () => {
-    const modalFile = downloadModalFile;
-    if (!modalFile || !getBearerForApi(accessToken)) return;
-    setPreparingDownload(true);
-    try {
-      const response = await authenticatedFetch(
-        `${apiFunctionsBase}/request-download?fileId=${modalFile.id}`,
-        { method: 'POST' },
-        accessToken,
-      );
-      const data = await response.json();
-      if (!response.ok) {
-        if (data?.errorCode === 'LOGIN_REQUIRED') {
-          setDownloadStatus(
-            data?.error ||
-              'Oturum geçersiz. Masaüstünden «Tarayıcıdan devam et» ile yeniden giriş yapın, sonra İndir’e basın.',
-          );
-          onShowAuth();
-          return;
-        }
-        if (data?.errorCode === 'PREMIUM_REQUIRED' || String(data?.error || '').includes('Premium')) {
-          openPremiumUpsell(onShowPremium);
-          return;
-        }
-        if (data?.errorCode === 'DAILY_LIMIT_EXCEEDED') {
-          alert(data?.error || 'Günlük indirme limitiniz doldu.');
-          return;
-        }
-        if (applyDriveFallbackUrl(modalFile)) {
-          setDownloadStatus('İndirme fallback ile başlatıldı. Lütfen tarayıcı indirmelerini kontrol edin.');
-          return;
-        }
-        alert(data?.error || 'İndirme hazırlığı başarısız.');
-        return;
-      }
-      if (
-        data.isImageEntry ||
-        shouldOpenAsGoogleDriveImage(modalFile.name, modalFile.notification)
-      ) {
-        const opened = await openRasterImageDirectView(modalFile.name, data, {
-          driveFileId: modalFile.driveFileId,
-          driveUrl: modalFile.driveUrl,
-          notification: modalFile.notification,
-        });
-        if (opened.ok) {
-          setDownloadModalFile(null);
-          setDownloadFrameUrl(null);
-          return;
-        }
-        const driveId =
-          modalFile.driveFileId || extractGoogleDriveFileId(modalFile.driveUrl || '');
-        const viewUrl = driveId ? buildGoogleDriveViewUrl(driveId) : null;
-        if (viewUrl) {
-          window.open(viewUrl, '_blank', 'noopener,noreferrer');
-          setDownloadModalFile(null);
-          setDownloadFrameUrl(null);
-          return;
-        }
-        alert(opened.error || 'Resim Google Drive bağlantısı açılamadı.');
-        return;
-      }
-
-      if (isElectronShell()) {
-        const ext = await openPreparedDownloadExternally(data);
-        if (ext.ok) {
-          setDownloadStatus(ext.message || 'İndirme tarayıcıda başlatıldı.');
-          return;
-        }
-        if (applyDriveFallbackUrl(modalFile)) {
-          const driveId =
-            modalFile.driveFileId || extractGoogleDriveFileId(modalFile.driveUrl || '');
-          const driveUrl = driveId ? buildGoogleDriveDirectDownloadUrl(driveId) : null;
-          if (driveUrl) {
-            const opened = await openUrlInSystemBrowser(driveUrl);
-            if (opened.success) {
-              setDownloadStatus('İndirme varsayılan tarayıcınızda başlatıldı.');
-              return;
-            }
-          }
-        }
-        alert(ext.error || 'İndirme tarayıcıda açılamadı.');
-        return;
-      }
-
-      const preparedUrl = resolvePreparedModalFrameUrl(data);
-
-      if (preparedUrl) {
-        setDownloadFrameUrl(preparedUrl);
-        setDownloadStatus('İndirme ekranı modal içinde açıldı.');
-        return;
-      }
-
-      if (applyDriveFallbackUrl(modalFile)) {
-        setDownloadStatus('İndirme fallback ile modal içinde başlatıldı.');
-        return;
-      }
-      alert('İndirme başlatılamadı. Lütfen tekrar deneyin.');
-    } catch (error) {
-      console.error('İndirme hazırlığı hatası:', error);
-      alert('İndirme sırasında bir hata oluştu.');
-    } finally {
-      setPreparingDownload(false);
-    }
-  }, [downloadModalFile, accessToken, onShowAuth, onShowPremium]);
-
-  const handleModalDownloadClick = useCallback(() => {
-    void startPreparedDownload();
-  }, [startPreparedDownload]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -414,9 +253,6 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
           <h1 className="ilsa-title text-2xl sm:text-3xl font-bold tracking-tight">
             En Yeni Dosyalar
           </h1>
-          <p className="ilsa-muted mt-2 text-sm">
-            Son eklenen dosyalari tek sayfada inceleyin, liste veya grid gorunumuyle hizlica indirime gecin.
-          </p>
         </div>
 
         <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -726,23 +562,7 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
         onClose={() => setDownloadersModal(null)}
       />
 
-      <DownloadModal
-        isOpen={!!downloadModalFile}
-        preparingDownload={preparingDownload}
-        countdown={countdown}
-        downloadStatus={downloadStatus}
-        downloadFrameUrl={downloadFrameUrl}
-        onClose={() => {
-          setDownloadModalFile(null);
-          setDownloadFrameUrl(null);
-          setDownloadStatus('');
-          setPreparingDownload(false);
-        }}
-        frameFileName={downloadModalFile?.name ?? null}
-        externalBrowserHint={isElectronShell()}
-        onStartDownload={handleModalDownloadClick}
-        getFrameProps={getDownloadIframeFrameProps}
-      />
+      {downloadModal}
     </div>
   );
 }

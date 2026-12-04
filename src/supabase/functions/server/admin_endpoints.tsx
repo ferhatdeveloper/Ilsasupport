@@ -5,7 +5,7 @@ import * as db from './db_helpers.tsx';
 import { getSql, postgresErrorDetail } from './pg_client.ts';
 import * as kv from './kv_store.tsx';
 import * as gdrive from './google_drive_helper.tsx';
-import { escapeIlikePattern } from './postgresql_helpers.tsx';
+import { clearPgHelpersCache, escapeIlikePattern } from './postgresql_helpers.tsx';
 import { parseUserImportBuffer, executeUserImport } from './import_users_batch.tsx';
 import { effectiveMaxSessions, maxSessionsFromSources } from './subscription_helpers.tsx';
 import * as loginApproval from './login_approval.tsx';
@@ -1967,11 +1967,12 @@ export function setupAdminEndpoints(app: Hono) {
         typeof body.resim === 'string' && body.resim.trim() ? body.resim.trim() : null;
 
       const rows = await sql`
-        INSERT INTO kategoriler (kategori_adi, ust_kategori_id, sira, resim)
-        VALUES (${name}, ${pid}, ${sira}, ${resim})
+        INSERT INTO kategoriler (kategori_adi, ust_kategori_id, sira, resim, durum)
+        VALUES (${name}, ${pid}::integer, ${sira}::integer, ${resim}::text, 'active')
         RETURNING *
       `;
       const data = rows[0];
+      clearPgHelpersCache();
 
       return c.json({ success: true, category: data });
     } catch (error) {
@@ -2087,15 +2088,16 @@ export function setupAdminEndpoints(app: Hono) {
       const rows = await sql`
         UPDATE kategoriler SET
           kategori_adi = ${name},
-          ust_kategori_id = ${ust},
+          ust_kategori_id = ${ust}::integer,
           aciklama = ${aciklama},
           durum = ${durum},
-          sira = ${sira},
-          resim = ${resim}
+          sira = ${sira}::integer,
+          resim = ${resim}::text
         WHERE id = ${cid}
         RETURNING *
       `;
       const data = rows[0];
+      clearPgHelpersCache();
 
       return c.json({ success: true, category: data });
     } catch (error) {
@@ -2158,6 +2160,7 @@ export function setupAdminEndpoints(app: Hono) {
         if (n === 0) break;
       }
 
+      clearPgHelpersCache();
       return c.json({ success: true, deletedApprox: totalDeleted });
     } catch (error) {
       const { code, message } = postgresErrorDetail(error);

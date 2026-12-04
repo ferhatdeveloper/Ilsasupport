@@ -60,10 +60,14 @@ function getRememberPrefill() {
   try {
     const buf = fs.readFileSync(rememberFilePath());
     const obj = decryptPayload(buf);
-    if (!obj?.username) return { hasRemember: false, username: '' };
-    return { hasRemember: true, username: obj.username };
+    if (!obj?.username) return { hasRemember: false, username: '', password: '' };
+    return {
+      hasRemember: true,
+      username: obj.username,
+      password: typeof obj.password === 'string' ? obj.password : '',
+    };
   } catch {
-    return { hasRemember: false, username: '' };
+    return { hasRemember: false, username: '', password: '' };
   }
 }
 

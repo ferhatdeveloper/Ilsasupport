@@ -224,7 +224,7 @@ async function assertSessionDeviceSignature(
     return {
       ok: false,
       error:
-        'Eski oturum kaydı geçersiz. Portable uygulamayı kapatıp yeniden açın ve tekrar giriş yapın.',
+        'Eski oturum kaydı geçersiz. Uygulamayı kapatıp yeniden açın ve tekrar giriş yapın.',
       errorCode: 'DEVICE_SESSION_UPGRADE',
     };
   }

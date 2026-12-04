@@ -12,9 +12,9 @@ export type DesktopReleaseConfig = {
 
 const DEFAULT_RELEASE: DesktopReleaseConfig = {
   requiredVersion: '1.0.3',
-  latestVersion: '1.0.6',
-  downloadPath: '/downloads/ILSA-Support-Portable-1.0.6.exe',
-  downloadUrl: 'https://ilsasupport.com/downloads/ILSA-Support-Portable-1.0.6.exe',
+  latestVersion: '1.0.8',
+  downloadPath: '/downloads/ILSA-Support-1.0.8.exe',
+  downloadUrl: 'https://ilsasupport.com/downloads/ILSA-Support-1.0.8.exe',
 };
 
 function publicWebBase(): string {
@@ -100,7 +100,7 @@ export async function assertDesktopClientVersion(
   if (compareSemver(client, release.requiredVersion) < 0) {
     return {
       ok: false,
-      error: `Masaüstü uygulamanız güncel değil (sizin: ${client}, gerekli: ${release.requiredVersion}). Lütfen yeni portable sürümü indirin.`,
+      error: `Masaüstü uygulamanız güncel değil (sizin: ${client}, gerekli: ${release.requiredVersion}). Lütfen yeni sürümü indirin.`,
       errorCode: 'UPDATE_REQUIRED',
       release,
       clientVersion: client,

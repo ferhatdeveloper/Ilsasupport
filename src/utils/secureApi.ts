@@ -507,7 +507,7 @@ export async function secureApiCall<T = any>(
         clearSecureToken();
         if (typeof window !== 'undefined') {
           alert(
-            'Bu oturum yalnızca kayıtlı bilgisayarınızdaki güncel masaüstü uygulaması ile kullanılabilir. Lütfen portable uygulamadan tekrar giriş yapın.',
+            'Bu oturum yalnızca kayıtlı bilgisayarınızdaki güncel masaüstü uygulaması ile kullanılabilir. Lütfen masaüstü uygulamadan tekrar giriş yapın.',
           );
           window.location.href = '/';
         }

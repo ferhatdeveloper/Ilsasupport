@@ -763,6 +763,28 @@
     max-height: 80vh;
   }
 
+  .max-h-\[min\(70vh\,24rem\)\] {
+    max-height: min(70vh, 24rem);
+  }
+
+  .max-h-\[min\(70vh\,36rem\)\] {
+    max-height: min(70vh, 36rem);
+  }
+
+  /* Kategori modalı: gövde kayarken çubuk görünsün (ince overlay kaybolmasın). */
+  .max-h-\[min\(70vh\,36rem\)\] .overflow-y-auto {
+    scrollbar-color: #94a3b8 transparent;
+  }
+
+  .max-h-\[min\(70vh\,36rem\)\] .overflow-y-auto::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  .max-h-\[min\(70vh\,36rem\)\] .overflow-y-auto::-webkit-scrollbar-thumb {
+    background-color: #94a3b8;
+    border-radius: 999px;
+  }
+
   .max-h-\[90vh\] {
     max-height: 90vh;
   }
@@ -777,6 +799,10 @@
 
   .max-h-full {
     max-height: 100%;
+  }
+
+  .min-h-0 {
+    min-height: calc(var(--spacing) * 0);
   }
 
   .min-h-screen {
@@ -4174,4 +4200,50 @@ input,
 textarea,
 select {
   font: inherit;
+}
+
+/* YENİ rozeti: arkada net kırmızı zemin, yavaş yanıp sönme (1.6 sn). Yıldız ve yazı solmaz. */
+@keyframes ilsa-yeni-red-pulse {
+  0%,
+  100% {
+    background-color: #d0121c;
+    box-shadow: 0 0 4px 0 rgba(208, 18, 28, 0.45);
+  }
+  50% {
+    background-color: #ff3a3a;
+    box-shadow: 0 0 14px 3px rgba(255, 45, 45, 0.9);
+  }
+}
+
+.ilsa-yeni-red {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1;
+  background-color: #d0121c;
+  border-radius: 6px;
+  padding: 2px 4px;
+  animation: ilsa-yeni-red-pulse 1.6s ease-in-out infinite;
+}
+
+.ilsa-yeni-red .yeni-file-badge-img {
+  position: relative;
+  z-index: 1;
+  opacity: 1;
+  filter: none;
+  background-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ilsa-yeni-red {
+    animation: none;
+    background-color: #e10600;
+    box-shadow: none;
+  }
+}
+
+/* İç sayfa sağ kümesi: kutu üretmeden anasayfa çerçevesine bağlanır */
+.ilsa-nav-actions-flat {
+  display: contents;
 }
