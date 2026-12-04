@@ -1,4 +1,4 @@
-import { Search, LogIn, UserPlus, LogOut, Menu, X, Settings, User, Download, Sun, Moon } from 'lucide-react';
+import { Search, Menu, X, Download, Sun, Moon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { SITE_LOGO_SRC } from '../constants/siteAssets';
@@ -122,6 +122,7 @@ export function Header({
   }, [autoFocusSearch]);
 
   const handleAnasayfa = () => {
+    setMobileMenuOpen(false);
     onGoHome?.();
     if (!onGoHome) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -176,34 +177,106 @@ export function Header({
     term.toLocaleLowerCase('tr-TR').includes(searchTerm.toLocaleLowerCase('tr-TR')),
   );
 
+  const openExternal = (url: string) => {
+    setMobileMenuOpen(false);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const mobileItemClass = 'w-full rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-900 dark:border-white/15 dark:bg-white/5 dark:text-white';
+
   return (
-    <header className="ilsa-modern-navbar">
-      <button type="button" className="ilsa-modern-logo ilsa-modern-logo-btn" onClick={handleAnasayfa} aria-label="Anasayfa">
-        <img src={SITE_LOGO_SRC} alt="ILSA Support" className="ilsa-modern-logo-mark" width={360} height={72} decoding="async" />
-      </button>
+    <>
+      <header className="ilsa-modern-navbar">
+        <div className="ilsa-modern-navbar-row">
+          <button type="button" className="ilsa-modern-logo ilsa-modern-logo-btn" onClick={handleAnasayfa} aria-label="Anasayfa">
+            <img src={SITE_LOGO_SRC} alt="ILSA Support" className="ilsa-modern-logo-mark" width={360} height={72} decoding="async" />
+          </button>
 
-      <nav className="ilsa-modern-menu hidden md:flex">
-        <button type="button" onClick={handleAnasayfa}>ANASAYFA</button>
-        <button type="button" onClick={handleYeniler}>EN YENİLER</button>
-        <button type="button" onClick={handleFiyatlar}>FİYATLAR</button>
-        <button type="button" onClick={handleFavoriler}>FAVORİLERİM</button>
-        <button type="button" onClick={handleDosyaIste}>DOSYA İSTE</button>
-        <button
-          type="button"
-          onClick={() => window.open(VIRUS_TOOL_DOWNLOAD_URL, '_blank', 'noopener,noreferrer')}
-        >
-          VİRÜS TOOL
-        </button>
-        <button
-          type="button"
-          onClick={() => window.open(CONTACT_MESSENGER_URL, '_blank', 'noopener,noreferrer')}
-        >
-          İLETİŞİM
-        </button>
-      </nav>
+          <nav className="ilsa-modern-menu ilsa-desktop-nav">
+            <button type="button" onClick={handleAnasayfa}>ANASAYFA</button>
+            <button type="button" onClick={handleYeniler}>EN YENİLER</button>
+            <button type="button" onClick={handleFiyatlar}>FİYATLAR</button>
+            <button type="button" onClick={handleFavoriler}>FAVORİLERİM</button>
+            <button type="button" onClick={handleDosyaIste}>DOSYA İSTE</button>
+            <button type="button" onClick={() => openExternal(VIRUS_TOOL_DOWNLOAD_URL)}>VİRÜS TOOL</button>
+            <button type="button" onClick={() => openExternal(CONTACT_MESSENGER_URL)}>İLETİŞİM</button>
+          </nav>
 
-      <div className="ilsa-modern-nav-actions">
-        <div className="relative hidden md:block">
+          <div className="ilsa-modern-nav-actions">
+            {user ? (
+              <>
+                {onShowDownloadHistory && (
+                  <button type="button" className="ilsa-modern-icon-btn" onClick={onShowDownloadHistory} title="Geçmiş İndirmeler" aria-label="Geçmiş İndirmeler">
+                    <Download size={16} />
+                  </button>
+                )}
+                {onShowProfile && (
+                  <>
+                    <button type="button" className="ilsa-modern-icon-btn" onClick={onShowProfile} aria-label="Profil">
+                      👤
+                    </button>
+                    <button type="button" className="ilsa-modern-profile-btn" onClick={onShowProfile}>
+                      <span className="ilsa-profile-name-row">
+                        <span>{user.name || user.username || 'Kullanici'}</span>
+                        <MembershipBadge user={user} />
+                      </span>
+                    </button>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <button type="button" className="ilsa-modern-profile-btn" onClick={onSignIn}>
+                  GİRİŞ
+                </button>
+                <button type="button" className="ilsa-modern-admin-btn" onClick={onSignUp}>
+                  KAYIT
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="ilsa-modern-icon-btn ilsa-modern-theme-btn"
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'Acik moda gec' : 'Koyu moda gec'}
+              aria-label={theme === 'dark' ? 'Acik moda gec' : 'Koyu moda gec'}
+            >
+              {theme === 'dark' ? <Sun size={18} strokeWidth={2.2} /> : <Moon size={18} strokeWidth={2.2} />}
+            </button>
+            {user && isAdminUser(user) && onShowAdmin && (
+              <button type="button" className="ilsa-modern-admin-btn" onClick={onShowAdmin}>YÖNETİM PANELİ</button>
+            )}
+            {user && (
+              <button type="button" className="ilsa-modern-logout-btn" onClick={onSignOut}>
+                ÇIKIŞ YAP
+              </button>
+            )}
+            <button
+              type="button"
+              className="ilsa-modern-icon-btn ilsa-mobile-menu-toggle"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
+            >
+              {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
+            </button>
+          </div>
+        </div>
+
+        {mobileMenuOpen && (
+          <div className="ilsa-mobile-menu-panel mt-3 w-full rounded-xl border border-gray-300 bg-white dark:border-white/10 dark:bg-[#0f1b2f] p-3 space-y-2">
+            <button type="button" className={mobileItemClass} onClick={handleAnasayfa}>ANASAYFA</button>
+            <button type="button" className={mobileItemClass} onClick={handleYeniler}>EN YENİLER</button>
+            <button type="button" className={mobileItemClass} onClick={handleFiyatlar}>FİYATLAR</button>
+            <button type="button" className={mobileItemClass} onClick={handleFavoriler}>FAVORİLERİM</button>
+            <button type="button" className={mobileItemClass} onClick={handleDosyaIste}>DOSYA İSTE</button>
+            <button type="button" className={mobileItemClass} onClick={() => openExternal(VIRUS_TOOL_DOWNLOAD_URL)}>VİRÜS TOOL</button>
+            <button type="button" className={mobileItemClass} onClick={() => openExternal(CONTACT_MESSENGER_URL)}>İLETİŞİM</button>
+          </div>
+        )}
+      </header>
+
+      <div className="ilsa-navbar-search-row">
+        <div className="ilsa-navbar-search-anchor">
           <label className="ilsa-modern-top-search">
             <Search size={14} />
             <input
@@ -224,7 +297,7 @@ export function Header({
             />
           </label>
           {showHistoryMenu && filteredHistory.length > 0 && (
-            <div className="absolute z-[10001] mt-2 w-full rounded-none border border-gray-300 bg-white shadow-2xl">
+            <div className="ilsa-search-history absolute mt-2 w-full rounded-none border border-gray-300 bg-white shadow-2xl">
               {filteredHistory.map((term) => (
                 <div key={term} className="flex items-center justify-between gap-2 px-3 py-2 border-b border-gray-200 last:border-b-0 hover:bg-gray-50">
                   <button
@@ -254,71 +327,7 @@ export function Header({
             </div>
           )}
         </div>
-
-        <button
-          type="button"
-          className="ilsa-modern-icon-btn ilsa-modern-theme-btn"
-          onClick={toggleTheme}
-          title={theme === 'dark' ? 'Acik moda gec' : 'Koyu moda gec'}
-        >
-          {theme === 'dark' ? <Sun size={18} strokeWidth={2.2} /> : <Moon size={18} strokeWidth={2.2} />}
-        </button>
-
-        {user ? (
-          <>
-            {onShowDownloadHistory && (
-              <button type="button" className="ilsa-modern-icon-btn" onClick={onShowDownloadHistory}>
-                <Download size={16} />
-              </button>
-            )}
-            {onShowProfile && (
-              <button type="button" className="ilsa-modern-profile-btn" onClick={onShowProfile}>
-                <User size={14} />
-                <span className="ilsa-profile-name-row">
-                  <span>{user.name || user.username || 'Kullanici'}</span>
-                  <MembershipBadge user={user} />
-                </span>
-              </button>
-            )}
-            {isAdminUser(user) && onShowAdmin && (
-              <button type="button" className="ilsa-modern-admin-btn" onClick={onShowAdmin}>
-                <Settings size={13} /> YÖNETİM PANELİ
-              </button>
-            )}
-            <button type="button" className="ilsa-modern-logout-btn" onClick={onSignOut}>
-              <LogOut size={13} /> ÇIKIŞ YAP
-            </button>
-          </>
-        ) : (
-          <>
-            <button type="button" className="ilsa-modern-profile-btn" onClick={onSignIn}>
-              <LogIn size={14} /> GİRİŞ
-            </button>
-            <button type="button" className="ilsa-modern-admin-btn" onClick={onSignUp}>
-              <UserPlus size={14} /> KAYIT
-            </button>
-          </>
-        )}
-
-        <button
-          type="button"
-          className="md:hidden ilsa-modern-icon-btn"
-          onClick={() => setMobileMenuOpen((v) => !v)}
-        >
-          {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
-        </button>
       </div>
-
-      {mobileMenuOpen && (
-        <div className="md:hidden mt-3 w-full rounded-xl border border-gray-300 bg-white dark:border-white/10 dark:bg-[#0f1b2f] p-3 space-y-2">
-          <button type="button" className="w-full rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-900 dark:border-white/15 dark:bg-white/5 dark:text-white" onClick={handleAnasayfa}>ANASAYFA</button>
-          <button type="button" className="w-full rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-900 dark:border-white/15 dark:bg-white/5 dark:text-white" onClick={handleYeniler}>EN YENİLER</button>
-          <button type="button" className="w-full rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-900 dark:border-white/15 dark:bg-white/5 dark:text-white" onClick={handleFiyatlar}>FİYATLAR</button>
-          <button type="button" className="w-full rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-900 dark:border-white/15 dark:bg-white/5 dark:text-white" onClick={handleFavoriler}>FAVORİLERİM</button>
-          <button type="button" className="w-full rounded-lg border border-gray-300 bg-white py-2 text-sm text-gray-900 dark:border-white/15 dark:bg-white/5 dark:text-white" onClick={handleDosyaIste}>DOSYA İSTE</button>
-        </div>
-      )}
-
-    </header>
+    </>
   );
 }
