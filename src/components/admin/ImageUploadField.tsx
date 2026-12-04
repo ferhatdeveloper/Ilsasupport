@@ -67,7 +67,7 @@ export function ImageUploadField({
         type="button"
         disabled={disabled || uploading}
         onClick={() => inputRef.current?.click()}
-        className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded file:border-0 bg-purple-700 text-white hover:bg-purple-600 disabled:opacity-50"
+        className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded file:border-0 bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50"
       >
         {directUpload ? <Upload className="w-3.5 h-3.5" /> : <Crop className="w-3.5 h-3.5" />}
         {uploading ? 'Yükleniyor…' : directUpload ? 'Görsel seç' : 'Görsel seç ve kırp'}
