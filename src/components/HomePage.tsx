@@ -20,7 +20,7 @@ import { apiFunctionsBase } from '../utils/supabase/info';
 import { isLoggedIn } from '../utils/secureApi';
 import { isAdminUser, PREMIUM_UPSELL_ENABLED } from '../utils/membership';
 import { MembershipBadge } from './MembershipBadge';
-import { CONTACT_MESSENGER_URL } from '../constants/contactLinks';
+import { CONTACT_MESSENGER_URL, VIRUS_TOOL_DOWNLOAD_URL } from '../constants/contactLinks';
 import { fetchBrandMarkaPaths, resolveBrandIconForGrid, type BrandMarkaPaths } from '../utils/marka_paths_client';
 import { useTheme } from '../contexts/ThemeContext';
 import { Sun, Moon, Download } from 'lucide-react';
@@ -962,7 +962,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
             <button type="button" onClick={openPackagePricing}>FİYATLAR</button>
             <button type="button" onClick={openFavorites}>FAVORİLERİM</button>
             <button type="button" onClick={openFileRequest}>DOSYA İSTE</button>
-            <button type="button" onClick={() => window.open('https://drive.google.com/file/d/1lLusXCrso2kdWPme1VOfuhhsV15ggLE7/view', '_blank', 'noopener,noreferrer')}>VİRÜS TOOL</button>
+            <button type="button" onClick={() => window.open(VIRUS_TOOL_DOWNLOAD_URL, '_blank', 'noopener,noreferrer')}>VİRÜS TOOL</button>
             <button type="button" onClick={() => window.open(CONTACT_MESSENGER_URL, '_blank', 'noopener,noreferrer')}>İLETİŞİM</button>
           </nav>
 

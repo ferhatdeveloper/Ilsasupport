@@ -30,23 +30,25 @@ function markaNameKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR');
 }
 
+function asSiteImgPath(pathname: string): string {
+  const path = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  if (path.includes('/img/')) return path;
+  return '';
+}
+
 function normalizeStoredResim(resim: string | null | undefined): string {
   if (resim == null) return '';
   const t = String(resim).trim();
   if (!t) return '';
   if (/^https?:\/\//i.test(t)) {
     try {
-      const pathname = new URL(t).pathname;
-      if (pathname.includes('/img/marka/')) {
-        return pathname.startsWith('/') ? pathname : `/${pathname}`;
-      }
+      return asSiteImgPath(new URL(t).pathname);
     } catch {
-      /* ignore */
+      return '';
     }
-    return '';
   }
-  if (t.startsWith('/img/marka/')) return t;
-  if (t.startsWith('img/marka/')) return `/${t}`;
+  if (t.startsWith('/img/')) return t;
+  if (t.startsWith('img/')) return `/${t}`;
   return '';
 }
 

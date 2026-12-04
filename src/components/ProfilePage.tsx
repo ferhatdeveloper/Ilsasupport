@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, Lock, Calendar, Crown, Shield, Save, X, Eye, EyeOff, Download, File, Clock, Smartphone, Trash2, RotateCw } from 'lucide-react';
+import { User, Lock, Calendar, Crown, Shield, Save, X, Eye, EyeOff, Download, Smartphone, Trash2, RotateCw } from 'lucide-react';
 import { apiFunctionsBase } from '../utils/supabase/info';
 import {
   applyAccessTokenRotation,
@@ -246,24 +246,6 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
     return `${Math.round((n / Math.pow(k, i)) * 100) / 100} ${sizes[i]}`;
   };
 
-  const formatDownloadDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-    const hours = Math.floor(diff / (1000 * 60 * 60));
-    const days = Math.floor(hours / 24);
-
-    if (hours < 1) return 'Az önce';
-    if (hours < 24) return `${hours} saat önce`;
-    if (days < 7) return `${days} gün önce`;
-    
-    return date.toLocaleDateString('tr-TR', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  };
-
   const formatDownloadDateTime = (dateString: string) => {
     return new Date(dateString).toLocaleString('tr-TR', {
       year: 'numeric',
@@ -284,19 +266,6 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
         return '💿';
       default:
         return '📄';
-    }
-  };
-
-  const getFileTypeName = (fileType?: string) => {
-    switch (fileType) {
-      case 'firmware':
-        return 'Firmware';
-      case 'tool':
-        return 'Tool';
-      case 'driver':
-        return 'Driver';
-      default:
-        return 'Dosya';
     }
   };
 
@@ -552,14 +521,8 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
               )}
 
               {activeTab === 'downloads' && (
-                <div className="mx-auto max-w-3xl">
-                  <div className="mb-6 rounded-2xl border border-zinc-200 bg-zinc-50 p-6 dark:border-zinc-800 dark:bg-zinc-900/70">
-                    <Download className="mb-4 h-12 w-12 text-red-700 dark:text-red-400" />
-                    <h3 className="text-2xl font-bold text-zinc-900 dark:text-white">İndirme Geçmişi</h3>
-                    <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-                      Son indirdiğiniz dosyaları buradan yönetebilir ve tekrar indirebilirsiniz.
-                    </p>
-                  </div>
+                <div className="mx-auto max-w-xl">
+                  <h3 className="mb-3 text-base font-semibold text-zinc-900 dark:text-white">İndirilenler</h3>
 
                   {downloadsLoading ? (
                     <div className="py-12 text-center">
@@ -573,102 +536,41 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
                       <p className="text-gray-600 dark:text-gray-400">İndirdiğiniz dosyalar burada görünecektir.</p>
                     </div>
                   ) : (
-                    <div className="space-y-4">
+                    <ul className="divide-y divide-zinc-200 dark:divide-zinc-700">
                       {downloads.map((download) => (
-                        <div
-                          key={download.id}
-                          className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5 transition-shadow hover:shadow-md dark:border-zinc-700 dark:bg-zinc-800/60"
-                        >
-                          <div className="flex items-start gap-4">
-                            <div className="flex-shrink-0">
-                              <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-red-100 bg-red-50 text-2xl dark:border-red-900/40 dark:bg-red-950/30">
-                                {getFileTypeIcon(download.fileType)}
-                              </div>
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <h3 className="mb-1 truncate text-lg text-gray-900 dark:text-white">{download.fileName}</h3>
-                              <div className="flex flex-wrap gap-3 text-sm text-gray-600 dark:text-gray-400">
-                                <div className="flex items-center gap-1">
-                                  <Smartphone className="h-4 w-4" />
-                                  <span>{download.categoryName}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <File className="h-4 w-4" />
-                                  <span>{download.subcategoryName}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Clock className="h-4 w-4" />
-                                  <span>{formatDownloadDate(download.downloadedAt)}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                  <Calendar className="h-4 w-4" />
-                                  <span>{formatDownloadDateTime(download.downloadedAt)}</span>
-                                </div>
-                              </div>
-
-                              <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <span className="rounded-full bg-red-100 px-3 py-1 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">
-                                  {getFileTypeName(download.fileType)}
-                                </span>
-                                <span className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-300">
-                                  {formatFileSize(download.size)}
-                                </span>
-                                <button
-                                  type="button"
-                                  disabled={!download.fileId || redownloadingRecordId === download.id}
-                                  onClick={() => redownloadFile(download.id, download.fileId)}
-                                  className="download-action-btn inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/40"
-                                >
-                                  <RotateCw className={`h-3.5 w-3.5 ${redownloadingRecordId === download.id ? 'animate-spin' : ''}`} />
-                                  Tekrar indir
-                                </button>
-                                <button
-                                  type="button"
-                                  title="Kayıt sunucuda kalır; yönetici indirme kayıtlarında görebilir."
-                                  disabled={dismissingId === download.id}
-                                  onClick={() => dismissDownloadRecord(download.id)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900/50 dark:bg-gray-700 dark:text-red-300 dark:hover:bg-red-950/30"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                  {dismissingId === download.id ? 'Kaldırılıyor…' : 'Sil'}
-                                </button>
-                              </div>
+                        <li key={download.id} className="flex items-center gap-2 py-1.5">
+                          <span className="w-5 shrink-0 text-center text-sm" aria-hidden>
+                            {getFileTypeIcon(download.fileType)}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-sm text-zinc-900 dark:text-white">{download.fileName}</div>
+                            <div className="truncate text-[11px] text-zinc-500">
+                              {[download.categoryName, formatDownloadDateTime(download.downloadedAt), formatFileSize(download.size)]
+                                .filter(Boolean)
+                                .join(' · ')}
                             </div>
                           </div>
-                        </div>
+                          <button
+                            type="button"
+                            disabled={!download.fileId || redownloadingRecordId === download.id}
+                            onClick={() => redownloadFile(download.id, download.fileId)}
+                            className="shrink-0 rounded p-1 text-zinc-600 hover:bg-zinc-100 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                            title="Tekrar indir"
+                          >
+                            <RotateCw className={`h-3.5 w-3.5 ${redownloadingRecordId === download.id ? 'animate-spin' : ''}`} />
+                          </button>
+                          <button
+                            type="button"
+                            title="Listeden kaldır"
+                            disabled={dismissingId === download.id}
+                            onClick={() => dismissDownloadRecord(download.id)}
+                            className="shrink-0 rounded p-1 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950/30"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </li>
                       ))}
-
-                      <div className="mt-8 border-t border-gray-200 pt-6 dark:border-gray-700">
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                          <div className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900/40 dark:bg-red-950/20">
-                            <div className="mb-1 text-sm text-gray-600 dark:text-gray-400">Toplam İndirme</div>
-                            <div className="text-2xl text-gray-900 dark:text-white">{downloads.length}</div>
-                          </div>
-                          <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
-                            <div className="mb-1 text-sm text-gray-600 dark:text-gray-400">Bu Ay</div>
-                            <div className="text-2xl text-gray-900 dark:text-white">
-                              {downloads.filter(d => {
-                                const downloadDate = new Date(d.downloadedAt);
-                                const now = new Date();
-                                return downloadDate.getMonth() === now.getMonth() &&
-                                  downloadDate.getFullYear() === now.getFullYear();
-                              }).length}
-                            </div>
-                          </div>
-                          <div className="rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-900/20">
-                            <div className="mb-1 text-sm text-gray-600 dark:text-gray-400">Bu Hafta</div>
-                            <div className="text-2xl text-gray-900 dark:text-white">
-                              {downloads.filter(d => {
-                                const downloadDate = new Date(d.downloadedAt);
-                                const now = new Date();
-                                const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-                                return downloadDate >= weekAgo;
-                              }).length}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                    </ul>
                   )}
                 </div>
               )}

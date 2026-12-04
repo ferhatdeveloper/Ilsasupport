@@ -123,6 +123,7 @@ setupOptionalUpdateBanner();
   const pref = await window.ilsaDesktop.getRememberPrefill?.();
   if (pref?.username) {
     $('signin-user').value = pref.username;
+    if (pref.password && $('signin-pass')) $('signin-pass').value = pref.password;
     if ($('remember-me')) $('remember-me').checked = !!pref.hasRemember;
   }
 })();

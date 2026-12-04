@@ -29,7 +29,7 @@ import {
   extractGoogleDriveFileId,
 } from '../utils/googleDrive';
 import { fetchBrandMarkaPaths, resolveDirectoryIconForGrid, type BrandMarkaPaths } from '../utils/marka_paths_client';
-import { NEW_FILE_BADGE_COUNT, isNewFileByIndex } from '../constants/newFiles';
+import { LATEST_FILES_LIMIT, NEW_FILE_BADGE_COUNT, isNewFileByIndex } from '../constants/newFiles';
 
 interface LatestFilesPageProps {
   user: any | null;
@@ -174,7 +174,7 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
     try {
       if (showSkeleton) setLoading(true);
       const response = await authenticatedFetch(
-        `${apiFunctionsBase}/latest-files?limit=50`,
+        `${apiFunctionsBase}/latest-files?limit=${LATEST_FILES_LIMIT}`,
         {},
         accessToken,
       );

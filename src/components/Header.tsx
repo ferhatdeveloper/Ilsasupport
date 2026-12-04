@@ -3,13 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { SITE_LOGO_SRC } from '../constants/siteAssets';
 import { MembershipBadge } from './MembershipBadge';
-import { CONTACT_MESSENGER_URL } from '../constants/contactLinks';
+import { CONTACT_MESSENGER_URL, VIRUS_TOOL_DOWNLOAD_URL } from '../constants/contactLinks';
 import { isAdminUser } from '../utils/membership';
 import '../styles/modern-home.css';
 
 const MESSENGER_ICON_URL = 'https://cdn-icons-png.flaticon.com/512/3621/3621443.png';
-/** Kendi dosya / Drive bağlantınız varsa burayı güncelleyin */
-const VIRUS_TOOL_DOWNLOAD_URL = 'https://drive.google.com/file/d/1lLusXCrso2kdWPme1VOfuhhsV15ggLE7/view';
 const SEARCH_HISTORY_KEY = 'ilsa-search-history';
 const SEARCH_HISTORY_LIMIT = 8;
 /** Yazma durduktan bu kadar ms sonra arama geçmişine eklenir */
