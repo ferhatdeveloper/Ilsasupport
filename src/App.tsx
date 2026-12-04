@@ -46,8 +46,8 @@ import { fetchPublicSiteSettings } from './utils/siteSettingsClient';
 import { tryWebRememberSignIn } from './utils/webRememberMe';
 import { isAdminUser } from './utils/membership';
 
-/** verify-session en fazla dakikada bir. Üyelik rozeti bu çağrıyı tekrarlamaz. */
-const SESSION_CHECK_MS = 60_000;
+/** verify-session en fazla 5 dakikada bir. Üyelik rozeti bu çağrıyı tekrarlamaz. */
+const SESSION_CHECK_MS = 300_000;
 
 export default function App() {
   return (
