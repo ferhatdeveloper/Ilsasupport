@@ -114,12 +114,11 @@
 
 .ilsa-navbar-search-anchor {
   position: relative;
-  width: min(280px, 100%);
+  width: min(560px, 100%);
 }
 
-.ilsa-navbar-search-row .ilsa-modern-top-search {
+.ilsa-navbar-search-row .ilsa-modern-header-search-wrap {
   width: 100%;
-  min-width: 0;
 }
 
 .ilsa-search-history {

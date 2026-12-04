@@ -1,4 +1,4 @@
-import { Search, Menu, X, Download, Sun, Moon } from 'lucide-react';
+import { Menu, X, Download, Sun, Moon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { SITE_LOGO_SRC } from '../constants/siteAssets';
@@ -31,6 +31,8 @@ interface HeaderProps {
   onGoHome?: () => void;
   searchTerm: string;
   onSearchChange: (term: string) => void;
+  /** Enter ve ARA: dosya aramasını hemen uygula. Geçmiş seçiminde terim verilir. */
+  onSearchSubmit?: (term?: string) => void;
   /** Arama sonuçları görünümünde üst arama kutusunu odakla */
   autoFocusSearch?: boolean;
 }
@@ -51,6 +53,7 @@ export function Header({
   onGoHome,
   searchTerm,
   onSearchChange,
+  onSearchSubmit,
   autoFocusSearch,
 }: HeaderProps) {
   const fileSearchInputRef = useRef<HTMLInputElement>(null);
@@ -177,6 +180,12 @@ export function Header({
     term.toLocaleLowerCase('tr-TR').includes(searchTerm.toLocaleLowerCase('tr-TR')),
   );
 
+  const submitFileSearch = () => {
+    addSearchToHistory(searchTerm);
+    setShowHistoryMenu(false);
+    onSearchSubmit?.();
+  };
+
   const openExternal = (url: string) => {
     setMobileMenuOpen(false);
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -280,25 +289,27 @@ export function Header({
 
       <div className="ilsa-navbar-search-row">
         <div className="ilsa-navbar-search-anchor">
-          <label className="ilsa-modern-top-search">
-            <Search size={14} />
-            <input
-              ref={fileSearchInputRef}
-              value={searchTerm}
-              onChange={(e) => onSearchChange(e.target.value)}
-              onFocus={() => setShowHistoryMenu(true)}
-              onBlur={() => {
-                window.setTimeout(() => setShowHistoryMenu(false), 120);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  addSearchToHistory(searchTerm);
-                  setShowHistoryMenu(false);
-                }
-              }}
-              placeholder="Dosya ara..."
-            />
-          </label>
+          <div className="ilsa-modern-header-search-wrap">
+            <label className="ilsa-modern-header-search">
+              <span>🔎</span>
+              <input
+                ref={fileSearchInputRef}
+                value={searchTerm}
+                onChange={(e) => onSearchChange(e.target.value)}
+                onFocus={() => setShowHistoryMenu(true)}
+                onBlur={() => {
+                  window.setTimeout(() => setShowHistoryMenu(false), 120);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') submitFileSearch();
+                }}
+                placeholder="DOSYA ARA"
+              />
+            </label>
+            <button type="button" className="ilsa-modern-header-search-btn" onClick={submitFileSearch}>
+              ARA
+            </button>
+          </div>
           {showHistoryMenu && filteredHistory.length > 0 && (
             <div className="ilsa-search-history absolute mt-2 w-full rounded-none border border-gray-300 bg-white shadow-2xl">
               {filteredHistory.map((term) => (
@@ -310,6 +321,7 @@ export function Header({
                       e.preventDefault();
                       onSearchChange(term);
                       setShowHistoryMenu(false);
+                      onSearchSubmit?.(term);
                     }}
                   >
                     {term}

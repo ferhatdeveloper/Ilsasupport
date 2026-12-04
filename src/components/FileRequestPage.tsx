@@ -12,6 +12,7 @@ interface FileRequestPageProps {
   accessToken: string;
   searchTerm: string;
   onSearchChange: (term: string) => void;
+  onSearchSubmit?: (term?: string) => void;
   onBack: () => void;
   onSignIn: () => void;
   onSignUp: () => void;
@@ -33,6 +34,7 @@ export function FileRequestPage({
   accessToken,
   searchTerm,
   onSearchChange,
+  onSearchSubmit,
   onBack,
   onSignIn,
   onSignUp,
@@ -130,6 +132,7 @@ export function FileRequestPage({
         onGoHome={onGoHome}
         searchTerm={searchTerm}
         onSearchChange={onSearchChange}
+        onSearchSubmit={onSearchSubmit}
       />
 
       <main className="ilsa-subpage-body">
