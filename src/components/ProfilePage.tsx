@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, Lock, Calendar, Crown, Shield, Save, X, Eye, EyeOff, Download, Smartphone, Trash2, RotateCw } from 'lucide-react';
+import { User, Lock, Calendar, Crown, Shield, Save, X, Eye, EyeOff, Download, Smartphone, Trash2 } from 'lucide-react';
 import { apiFunctionsBase } from '../utils/supabase/info';
 import {
   applyAccessTokenRotation,
@@ -554,10 +554,12 @@ export function ProfilePage({ user, accessToken, onClose, onSignOut }: ProfilePa
                             type="button"
                             disabled={!download.fileId || redownloadingRecordId === download.id}
                             onClick={() => redownloadFile(download.id, download.fileId)}
-                            className="shrink-0 rounded p-1 text-zinc-600 hover:bg-zinc-100 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                            title="Tekrar indir"
+                            className="download-action-btn flex-shrink-0 flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 shadow-sm transition-all disabled:opacity-50"
+                            title="İndir"
+                            aria-label="İndir"
                           >
-                            <RotateCw className={`h-3.5 w-3.5 ${redownloadingRecordId === download.id ? 'animate-spin' : ''}`} />
+                            <Download className="h-4 w-4" />
+                            <span className="hidden font-semibold sm:inline">İndir</span>
                           </button>
                           <button
                             type="button"

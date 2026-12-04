@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Download, X, Trash2 } from 'lucide-react';
 import { apiFunctionsBase } from '../utils/supabase/info';
-import { applyAccessTokenRotation, buildOptionalAuthHeaders, getBearerForApi } from '../utils/secureApi';
+import { applyAccessTokenRotation, authenticatedFetch, buildOptionalAuthHeaders, getBearerForApi } from '../utils/secureApi';
+import { startDownloadFromPreparePayload } from '../utils/startPreparedDownload';
 import '../styles/modern-pages.css';
 
 interface DownloadHistoryProps {
@@ -30,6 +31,7 @@ export function DownloadHistory({ accessToken, onClose }: DownloadHistoryProps) 
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [dismissingId, setDismissingId] = useState<string | null>(null);
+  const [redownloadingRecordId, setRedownloadingRecordId] = useState<string | null>(null);
 
   useEffect(() => {
     loadDownloads();
@@ -78,6 +80,29 @@ export function DownloadHistory({ accessToken, onClose }: DownloadHistoryProps) 
       setBanner({ type: 'error', text: 'Bir hata oluştu' });
     } finally {
       setDismissingId(null);
+    }
+  };
+
+  const redownloadFile = async (recordId: string, fileId: string) => {
+    if (!fileId) return;
+    setRedownloadingRecordId(recordId);
+    setBanner(null);
+    try {
+      const response = await authenticatedFetch(
+        `${apiFunctionsBase}/request-download?fileId=${encodeURIComponent(fileId)}`,
+        { method: 'POST' },
+        accessToken,
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        setBanner({ type: 'error', text: data.error || 'İndirme başlatılamadı' });
+        return;
+      }
+      startDownloadFromPreparePayload(data);
+    } catch {
+      setBanner({ type: 'error', text: 'İndirme sırasında bir hata oluştu' });
+    } finally {
+      setRedownloadingRecordId(null);
     }
   };
 
@@ -175,6 +200,17 @@ export function DownloadHistory({ accessToken, onClose }: DownloadHistoryProps) 
                         .join(' · ')}
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    disabled={!download.fileId || redownloadingRecordId === download.id}
+                    onClick={() => redownloadFile(download.id, download.fileId)}
+                    className="download-action-btn flex-shrink-0 flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 shadow-sm transition-all disabled:opacity-50"
+                    title="İndir"
+                    aria-label="İndir"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span className="hidden font-semibold sm:inline">İndir</span>
+                  </button>
                   <button
                     type="button"
                     title="Listeden kaldır"
