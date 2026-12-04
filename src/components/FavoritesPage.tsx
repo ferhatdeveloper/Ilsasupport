@@ -65,8 +65,6 @@ type ModalFile = {
   driveUrl?: string;
 };
 
-const TXT_HINT =
-  'Dosyaya tıklayarak indirme penceresini açabilir veya yıldızla favorilerden çıkarabilirsiniz.';
 const TXT_EMPTY =
   'Henüz favori dosyanız yok. Dosyaların yanındaki yıldıza tıklayın.';
 const TXT_REMOVE = 'Kaldır';
@@ -349,13 +347,10 @@ export function FavoritesPage({
           Geri
         </button>
 
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-2">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-8">
           <Star className="w-7 h-7 fill-yellow-400 stroke-yellow-500 text-yellow-400" />
           Favorilerim
         </h1>
-        <p className="text-gray-600 dark:text-gray-400 mb-8">
-          {TXT_HINT}
-        </p>
 
         {loading ? (
           <p className="text-gray-500">Yükleniyor…</p>

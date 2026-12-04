@@ -414,9 +414,6 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
           <h1 className="ilsa-title text-2xl sm:text-3xl font-bold tracking-tight">
             En Yeni Dosyalar
           </h1>
-          <p className="ilsa-muted mt-2 text-sm">
-            Son eklenen dosyalari tek sayfada inceleyin, liste veya grid gorunumuyle hizlica indirime gecin.
-          </p>
         </div>
 
         <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
