@@ -4202,7 +4202,7 @@ select {
   font: inherit;
 }
 
-/* «yeni» rozeti: siyah GIF arka plan + kırmızı yazı (ilk 3 en yeni). */
+/* «yeni» rozeti: siyah GIF arka plan + kırmızı yazı (ilk 50 en yeni). */
 .ilsa-yeni-gif,
 .yeni-file-badge.ilsa-yeni-gif {
   display: inline-flex;
