@@ -4222,8 +4222,8 @@ select {
   justify-content: center;
   vertical-align: middle;
   line-height: 1;
-  min-height: 28px;
-  padding: 4px 10px;
+  min-height: 36px;
+  padding: 6px 14px;
   border-radius: 4px;
   background-color: #000;
   background-image: url('/img/yeni-badge-bg.gif?v=1');
@@ -4234,18 +4234,18 @@ select {
 }
 
 .yeni-file-badge--compact {
-  min-height: 24px;
-  padding: 3px 8px;
+  min-height: 32px;
+  padding: 5px 12px;
 }
 
 .yeni-file-badge-text {
   position: relative;
   z-index: 1;
   color: #ff0000;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
+  font-size: 1.125rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;
   text-shadow: none;
@@ -4253,7 +4253,7 @@ select {
 }
 
 .yeni-file-badge--compact .yeni-file-badge-text {
-  font-size: 0.6875rem;
+  font-size: 1rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

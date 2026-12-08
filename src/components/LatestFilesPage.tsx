@@ -45,9 +45,9 @@ function NewFileBadge({ compact = false }: { compact?: boolean }) {
       className={`yeni-file-badge ilsa-yeni-gif inline-flex shrink-0 items-center justify-center align-middle leading-none ${
         compact ? 'yeni-file-badge--compact' : ''
       }`}
-      aria-label="yeni"
+      aria-label="YENİ"
     >
-      <span className="yeni-file-badge-text">yeni</span>
+      <span className="yeni-file-badge-text">YENİ</span>
     </span>
   );
 }
