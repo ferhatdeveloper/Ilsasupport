@@ -439,7 +439,7 @@ export function AdminUsersPage() {
                             ? 'inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400'
                             : 'inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700'
                         }
-                        title="Son 5 dakikada nabız / aktif oturum"
+                        title="Son 15 dakikada nabız / aktif oturum"
                       >
                         <Circle className="w-2.5 h-2.5 fill-current" />
                         Çevrimiçi

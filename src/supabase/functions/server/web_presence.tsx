@@ -5,8 +5,8 @@
 import { getSql } from './pg_client.ts';
 import { getSiteSettings } from './site_settings.tsx';
 
-/** Nabız penceresi — istemci ~45–90 sn’de bir ping atar */
-const ONLINE_WINDOW_MINUTES = 5;
+/** Nabız / son aktivite penceresi — istemci ~45–90 sn’de bir ping atar */
+const ONLINE_WINDOW_MINUTES = 15;
 
 let onlineSummaryCache: { at: number; value: GlobalOnlineSummary } | null = null;
 const ONLINE_SUMMARY_TTL_MS = 12_000;
