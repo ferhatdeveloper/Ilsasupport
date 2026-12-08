@@ -4202,7 +4202,18 @@ select {
   font: inherit;
 }
 
-/* «yeni» rozeti: siyah GIF arka plan + kırmızı yazı (ilk 50 en yeni). */
+/* «yeni» rozeti: siyah GIF arka plan + kırmızı yanıp sönen yazı (ilk 50 en yeni). */
+@keyframes ilsa-yeni-text-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
 .ilsa-yeni-gif,
 .yeni-file-badge.ilsa-yeni-gif {
   display: inline-flex;
@@ -4238,6 +4249,7 @@ select {
   line-height: 1;
   white-space: nowrap;
   text-shadow: none;
+  animation: ilsa-yeni-text-blink 1s steps(1, end) infinite;
 }
 
 .yeni-file-badge--compact .yeni-file-badge-text {
@@ -4249,6 +4261,11 @@ select {
   .yeni-file-badge.ilsa-yeni-gif {
     background-image: none;
     background-color: #000;
+  }
+
+  .yeni-file-badge-text {
+    animation: none;
+    opacity: 1;
   }
 }
 
