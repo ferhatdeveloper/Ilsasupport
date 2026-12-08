@@ -2,12 +2,10 @@ import '../styles/modern-pages.css';
 import { SITE_LOGO_SRC } from '../constants/siteAssets';
 
 export function Footer() {
-  const currentYear = new Date().getFullYear();
-
   return (
     <footer className="border-t border-white/10 mt-20 bg-[#050914]">
       <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex justify-center mb-4">
+        <div className="flex justify-center">
           <img
             src={SITE_LOGO_SRC}
             alt=""
@@ -17,9 +15,6 @@ export function Footer() {
             decoding="async"
           />
         </div>
-        <p className="text-center text-sm ilsa-muted">
-          © {currentYear} ILSA Support. All rights reserved.
-        </p>
       </div>
     </footer>
   );

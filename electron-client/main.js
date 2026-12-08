@@ -107,7 +107,7 @@ function getDeviceInfo() {
     platform: process.platform,
     arch: process.arch,
     app: 'ilsa-support-desktop',
-    channel: 'portable',
+    channel: 'desktop',
     version: app.getVersion(),
   };
 }
@@ -251,7 +251,7 @@ async function checkDesktopVersion() {
       return {
         ok: false,
         ...base,
-        error: `Güncel sürüm gerekli (${data.requiredVersion}). Yeni portable indirin ve çalıştırın.`,
+        error: `Güncel sürüm gerekli (${data.requiredVersion}). Yeni sürümü indirin ve çalıştırın.`,
       };
     }
     return { ok: true, ...base };
@@ -327,14 +327,14 @@ function followRedirectGet(url, maxRedirects, onProgress) {
   });
 }
 
-async function downloadPortableUpdate(downloadUrl, onProgress) {
+async function downloadDesktopUpdate(downloadUrl, onProgress) {
   const url = String(downloadUrl || pendingUpdateInfo?.downloadUrl || '').trim();
   if (!url) throw new Error('İndirme adresi yok');
 
   const parsed = new URL(url);
   const filename =
     path.basename(parsed.pathname) ||
-    `ILSA-Support-Portable-${pendingUpdateInfo?.latestVersion || app.getVersion()}.exe`;
+    `ILSA-Support-${pendingUpdateInfo?.latestVersion || app.getVersion()}.exe`;
   const dest = path.join(app.getPath('downloads'), filename);
 
   const { res } = await followRedirectGet(url, 5);
@@ -456,7 +456,7 @@ ipcMain.handle('download-update', async (event) => {
   if (!url) return { success: false, error: 'İndirme adresi yok' };
   const wc = event.sender;
   try {
-    const result = await downloadPortableUpdate(url, (p) => {
+    const result = await downloadDesktopUpdate(url, (p) => {
       try {
         wc.send('download-progress', p);
       } catch {

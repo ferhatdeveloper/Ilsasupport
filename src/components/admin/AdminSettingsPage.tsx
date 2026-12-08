@@ -170,7 +170,7 @@ export function AdminSettingsPage() {
   if (loading) {
     return (
       <div className={pageClass}>
-        <p className={mutedClass}>Y\u00fckleniyor...</p>
+        <p className={mutedClass}>Yükleniyor...</p>
       </div>
     );
   }
@@ -287,7 +287,7 @@ export function AdminSettingsPage() {
             }
             className="w-5 h-5 rounded"
           />
-          Yeni dosya eklendi\u011finde t\u00fcm \u00fcyelere toast bildirimi g\u00f6nder
+          Yeni dosya eklendiğinde tüm üyelere toast bildirimi gönder
         </label>
 
         <button

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner@2.0.3';
+import { MEMBERSHIP_EXPIRING_WITHIN_DAYS } from '../utils/membershipExpiry';
 
 const STORAGE_KEY = 'ilsa_sub_toast_v1';
 
@@ -37,7 +38,7 @@ function ymd(d: Date) {
 type Props = { user: Record<string, unknown> | null };
 
 /**
- * Abonelik bitişine 14 gün veya daha az kaldıysa (veya süre dolduysa) günde iki kez (öğleden önce / sonra) toast.
+ * Abonelik bitişine MEMBERSHIP_EXPIRING_WITHIN_DAYS gün veya daha az kaldıysa (veya süre dolduysa) günde iki kez (öğleden önce / sonra) toast.
  */
 export function SubscriptionExpiryToasts({ user }: Props) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -56,7 +57,7 @@ export function SubscriptionExpiryToasts({ user }: Props) {
       end.setHours(0, 0, 0, 0);
       const daysLeft = Math.ceil((end.getTime() - today.getTime()) / 86400000);
 
-      if (daysLeft > 14) return;
+      if (daysLeft > MEMBERSHIP_EXPIRING_WITHIN_DAYS) return;
 
       const slot = slotNow();
       const cur = loadState();

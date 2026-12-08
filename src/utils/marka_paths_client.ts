@@ -30,23 +30,72 @@ function markaNameKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR');
 }
 
+/** Eski kayıtlarda “görsel yok” anlamına gelen dosya. Diskte de yok; logo sayılmamalı. */
+function isNoImagePlaceholder(value: string): boolean {
+  const path = value.split(/[?#]/)[0].trim();
+  const name = path.split('/').pop()?.toLowerCase() || '';
+  return (
+    name === 'noimage.png' ||
+    name === 'no-image.png' ||
+    name === 'noimage.jpg' ||
+    name === 'noimage.jpeg' ||
+    name === 'noimage.webp' ||
+    name === 'noimage.gif'
+  );
+}
+
+/**
+ * Güvenli site içi görsel: `/img/` ile başlar, `..` içermez.
+ * `/img/marka`, `/img/kategori`, `/img/paket`, `/img/slayt` aynı kuraldan geçer.
+ */
+function acceptSiteImgPath(path: string): string {
+  if (!path.startsWith('/img/')) return '';
+  if (path.includes('..') || path.includes('\\') || path.includes('\0')) return '';
+  if (isNoImagePlaceholder(path)) return '';
+  return path;
+}
+
+function asSiteImgPath(pathname: string): string {
+  const path = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  if (path.includes('..') || path.includes('\\')) return '';
+  if (path.startsWith('/img/')) return acceptSiteImgPath(path);
+  const idx = path.indexOf('/img/');
+  if (idx < 0) return '';
+  return acceptSiteImgPath(path.slice(idx));
+}
+
+function isDirectImageUrl(url: URL): boolean {
+  if (url.username || url.password) return false;
+  if (url.pathname.includes('..') || url.pathname.includes('\\')) return false;
+  return /\.(png|jpe?g|gif|webp|svg)$/i.test(url.pathname);
+}
+
 function normalizeStoredResim(resim: string | null | undefined): string {
   if (resim == null) return '';
   const t = String(resim).trim();
-  if (!t) return '';
+  if (!t || isNoImagePlaceholder(t)) return '';
+
   if (/^https?:\/\//i.test(t)) {
     try {
-      const pathname = new URL(t).pathname;
-      if (pathname.includes('/img/marka/')) {
-        return pathname.startsWith('/') ? pathname : `/${pathname}`;
-      }
+      const url = new URL(t);
+      if (isNoImagePlaceholder(url.pathname)) return '';
+      const sitePath = asSiteImgPath(url.pathname);
+      if (sitePath) return sitePath;
+      if (isDirectImageUrl(url)) return t;
+      return '';
     } catch {
-      /* ignore */
+      return '';
     }
-    return '';
   }
-  if (t.startsWith('/img/marka/')) return t;
-  if (t.startsWith('img/marka/')) return `/${t}`;
+
+  if (t.includes('..') || t.includes('\\') || t.includes('\0')) return '';
+  if (t.startsWith('/img/')) return acceptSiteImgPath(t);
+  if (t.startsWith('img/')) return acceptSiteImgPath(`/${t}`);
+  if (t.startsWith('/marka/')) return acceptSiteImgPath(`/img${t}`);
+  if (t.startsWith('marka/')) return acceptSiteImgPath(`/img/${t}`);
+  if (!t.includes('/') && /\.(png|jpe?g|gif|webp|svg)$/i.test(t)) {
+    return acceptSiteImgPath(`/img/marka/${t}`);
+  }
   return '';
 }
 
@@ -87,9 +136,10 @@ export function resolveBrandIconForGrid(
 ): string {
   const icon = String(iconFromApi ?? '').trim();
   if (looksLikeMarkaImageSrc(icon)) return icon;
-  if (!paths) return icon;
+  if (!paths) return isNoImagePlaceholder(icon) ? '' : icon;
   const resolved = resolveMarkaIconWithPaths(name, null, paths);
-  return resolved || icon;
+  if (resolved) return resolved;
+  return isNoImagePlaceholder(icon) ? '' : icon;
 }
 
 function escapeRegExp(value: string): string {
@@ -119,8 +169,17 @@ export function resolveDirectoryIconForGrid(
   contextBrandName?: string | null,
 ): string {
   const icon = String(iconFromApi ?? '').trim();
+  const placeholder = isNoImagePlaceholder(icon);
   if (looksLikeMarkaImageSrc(icon)) return icon;
-  if (!paths) return icon;
+  if (!paths) return placeholder ? '' : icon;
+
+  // Yer tutucu, klasörün kendi logosunu kesmesin. Emoji ikonda üst marka önceliği aynı kalır.
+  if (placeholder) {
+    const own = resolveMarkaIconWithPaths(directoryName, null, paths);
+    if (own) return own;
+    const fromOwnText = resolveFromKnownBrandInText(directoryName, paths);
+    if (fromOwnText) return fromOwnText;
+  }
 
   if (contextBrandName) {
     const fromContext = resolveMarkaIconWithPaths(contextBrandName, null, paths);
@@ -133,13 +192,13 @@ export function resolveDirectoryIconForGrid(
   const fromText = resolveFromKnownBrandInText(directoryName, paths);
   if (fromText) return fromText;
 
-  return icon;
+  return placeholder ? '' : icon;
 }
 
 function looksLikeMarkaImageSrc(s: string): boolean {
   if (!s || typeof s !== 'string') return false;
   const t = s.trim();
-  if (!t) return false;
+  if (!t || isNoImagePlaceholder(t)) return false;
   if (/^https?:\/\//i.test(t) || t.startsWith('//')) return true;
   if (!t.startsWith('/')) return false;
   if (/\/img\//i.test(t)) return true;

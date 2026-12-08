@@ -21,7 +21,7 @@ export function DesktopAppDownload({ variant = 'button', className = '' }: Deskt
           className="inline-flex items-center gap-1.5 text-red-600 dark:text-red-400 hover:underline text-sm font-medium"
         >
           <Download className="w-4 h-4 shrink-0" aria-hidden />
-          Portable (.exe) {latestVersion}
+          Windows (.exe) {latestVersion}
         </a>
         <a
           href={zipUrl}
@@ -42,10 +42,10 @@ export function DesktopAppDownload({ variant = 'button', className = '' }: Deskt
           href={downloadUrl}
           download={downloadFilename}
           className="ilsa-portable-download-btn ilsa-portable-download-btn--exe"
-          title={`Portable ${latestVersion}`}
+          title={`ILSA Support ${latestVersion}`}
         >
           <Download className="w-4 h-4 shrink-0" aria-hidden />
-          <span>Windows Portable (.exe)</span>
+          <span>Windows (.exe)</span>
           <span className="ilsa-download-ver">{latestVersion}</span>
         </a>
         <a
@@ -72,7 +72,7 @@ export function DesktopAppDownload({ variant = 'button', className = '' }: Deskt
       {showHelp && (
         <div className="ilsa-download-help-panel">
           <p>
-            <strong>Bu bir virüs değildir.</strong> İmzasız portable olduğu için Windows ilk açılışta uyarı verebilir.
+            <strong>Bu bir virüs değildir.</strong> İmzasız uygulama olduğu için Windows ilk açılışta uyarı verebilir.
           </p>
           <p className="font-medium">Çalıştırırken: «Yine de çalıştır» seçin.</p>
           <p>İndirme engellenirse mavi <strong>ZIP olarak indir</strong> düğmesini kullanın.</p>

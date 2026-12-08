@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Download, X, File, Smartphone, Trash2, Calendar } from 'lucide-react';
+import { Download, X, Trash2 } from 'lucide-react';
 import { apiFunctionsBase } from '../utils/supabase/info';
 import { applyAccessTokenRotation, buildOptionalAuthHeaders, getBearerForApi } from '../utils/secureApi';
+import { usePreparedDownloadModal } from '../hooks/usePreparedDownloadModal';
 import '../styles/modern-pages.css';
 
 interface DownloadHistoryProps {
@@ -30,6 +31,10 @@ export function DownloadHistory({ accessToken, onClose }: DownloadHistoryProps) 
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [dismissingId, setDismissingId] = useState<string | null>(null);
+  const { openAndPrepare, preparingDownload, downloadModalFile, downloadModal } = usePreparedDownloadModal({
+    accessToken,
+    onError: (text) => setBanner({ type: 'error', text }),
+  });
 
   useEffect(() => {
     loadDownloads();
@@ -115,27 +120,14 @@ export function DownloadHistory({ accessToken, onClose }: DownloadHistoryProps) 
     }
   };
 
-  const getFileTypeName = (fileType?: string) => {
-    switch (fileType) {
-      case 'firmware':
-        return 'Firmware';
-      case 'tool':
-        return 'Tool';
-      case 'driver':
-        return 'Driver';
-      default:
-        return 'Dosya';
-    }
-  };
-
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="ilsa-surface rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden">
+        <div className="ilsa-surface rounded-2xl shadow-2xl max-w-lg w-full max-h-[80vh] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/10">
-          <h2 className="text-2xl ilsa-title flex items-center gap-3">
-            <Download className="w-7 h-7 text-red-500" />
-            İndirme Geçmişi
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+          <h2 className="text-base ilsa-title flex items-center gap-2">
+            <Download className="w-4 h-4 text-red-500" />
+            İndirilenler
           </h2>
           <button
             onClick={onClose}
@@ -146,7 +138,7 @@ export function DownloadHistory({ accessToken, onClose }: DownloadHistoryProps) 
         </div>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto max-h-[calc(90vh-100px)]">
+        <div className="px-3 py-2 overflow-y-auto max-h-[calc(80vh-52px)]">
           {banner && (
             <div
               className={`mb-4 p-3 rounded-lg text-sm ${
@@ -174,111 +166,52 @@ export function DownloadHistory({ accessToken, onClose }: DownloadHistoryProps) 
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <ul className="divide-y divide-gray-200 dark:divide-gray-700">
               {downloads.map((download) => (
-                <div
-                  key={download.id}
-                  className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 hover:shadow-lg transition-shadow"
-                >
-                  <div className="flex items-start gap-4">
-                    {/* Icon */}
-                    <div className="flex-shrink-0">
-                      <div className="w-14 h-14 bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900/30 dark:to-pink-900/30 rounded-xl flex items-center justify-center text-2xl">
-                        {getFileTypeIcon(download.fileType)}
-                      </div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-lg text-gray-900 dark:text-white mb-1 truncate">
-                        {download.fileName}
-                      </h3>
-                      
-                      <div className="flex flex-wrap gap-3 text-sm text-gray-600 dark:text-gray-400">
-                        <div className="flex items-center gap-1">
-                          <Smartphone className="w-4 h-4" />
-                          <span>{download.categoryName}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <File className="w-4 h-4" />
-                          <span>{download.subcategoryName}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          <span>{formatDateTime(download.downloadedAt)}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 mt-3">
-                        <span className="px-3 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full text-xs">
-                          {getFileTypeName(download.fileType)}
-                        </span>
-                        <span className="px-3 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs">
-                          {formatFileSize(download.size)}
-                        </span>
-                        <button
-                          type="button"
-                          title="Kayıt sunucuda kalır; yönetici indirme kayıtlarında görebilir."
-                          disabled={dismissingId === download.id}
-                          onClick={() => dismissDownloadRecord(download.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-gray-700 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-50"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          {dismissingId === download.id ? 'Kaldırılıyor…' : 'Sil'}
-                        </button>
-                      </div>
+                <li key={download.id} className="flex items-center gap-2 py-1.5">
+                  <span className="w-5 shrink-0 text-center text-sm" aria-hidden>
+                    {getFileTypeIcon(download.fileType)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm text-gray-900 dark:text-white">{download.fileName}</div>
+                    <div className="truncate text-[11px] text-gray-500 dark:text-gray-400">
+                      {[download.categoryName, download.subcategoryName, formatDateTime(download.downloadedAt), formatFileSize(download.size)]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </div>
                   </div>
-                </div>
+                  <button
+                    type="button"
+                    disabled={!download.fileId || (preparingDownload && downloadModalFile?.id === download.fileId)}
+                    onClick={() =>
+                      openAndPrepare({
+                        id: download.fileId,
+                        name: download.fileName,
+                      })
+                    }
+                    className="download-action-btn flex-shrink-0 flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 shadow-sm transition-all disabled:opacity-50"
+                    title="İndir"
+                    aria-label="İndir"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span className="hidden font-semibold sm:inline">İndir</span>
+                  </button>
+                  <button
+                    type="button"
+                    title="Listeden kaldır"
+                    disabled={dismissingId === download.id}
+                    onClick={() => dismissDownloadRecord(download.id)}
+                    className="shrink-0 rounded p-1 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950/30"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </li>
               ))}
-            </div>
-          )}
-
-          {/* Stats */}
-          {downloads.length > 0 && (
-            <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-lg p-4 border border-purple-200 dark:border-purple-800">
-                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-                    Toplam İndirme
-                  </div>
-                  <div className="text-2xl text-gray-900 dark:text-white">
-                    {downloads.length}
-                  </div>
-                </div>
-
-                <div className="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-lg p-4 border border-blue-200 dark:border-blue-800">
-                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-                    Bu Ay
-                  </div>
-                  <div className="text-2xl text-gray-900 dark:text-white">
-                    {downloads.filter(d => {
-                      const downloadDate = new Date(d.downloadedAt);
-                      const now = new Date();
-                      return downloadDate.getMonth() === now.getMonth() && 
-                             downloadDate.getFullYear() === now.getFullYear();
-                    }).length}
-                  </div>
-                </div>
-
-                <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-lg p-4 border border-green-200 dark:border-green-800">
-                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-                    Bu Hafta
-                  </div>
-                  <div className="text-2xl text-gray-900 dark:text-white">
-                    {downloads.filter(d => {
-                      const downloadDate = new Date(d.downloadedAt);
-                      const now = new Date();
-                      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-                      return downloadDate >= weekAgo;
-                    }).length}
-                  </div>
-                </div>
-              </div>
-            </div>
+            </ul>
           )}
         </div>
       </div>
+      {downloadModal}
     </div>
   );
 }
