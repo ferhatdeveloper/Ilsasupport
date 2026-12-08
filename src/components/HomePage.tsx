@@ -400,6 +400,8 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
     const term = raw.trim();
     if (typeof termOverride === 'string') setSearchTerm(raw);
     setDebouncedSearchTerm(term ? raw : '');
+    // En Yeniler / Favoriler vb. açıkken arama → normal arama sonuçlarına geç
+    if (term) closeOverlayPages();
   };
 
   /** Misafir: profil yerine giriş modalı */
@@ -603,6 +605,8 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
                 setSearchReturnTerm(currentSearchTerm);
                 setNavigatedFromSearch(true);
               }
+              // Overlay (En Yeniler vb.) açık kalırsa klasör yerine yine o sayfaya düşülür
+              closeOverlayPages();
               setSelectedBrand(nav.brandId);
               setSelectedCategory(nav.categoryId);
               setSelectedSubcategory(nav.subcategoryId);
@@ -1204,6 +1208,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
                 setSearchReturnTerm(currentSearchTerm);
                 setNavigatedFromSearch(true);
               }
+              closeOverlayPages();
               setSelectedBrand(nav.brandId);
               setSelectedCategory(nav.categoryId);
               setSelectedSubcategory(nav.subcategoryId);
