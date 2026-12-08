@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { SITE_LOGO_SRC } from '../constants/siteAssets';
 import { MembershipBadge } from './MembershipBadge';
+import { LanguageSwitcher, useI18n } from '../i18n';
 import { CONTACT_MESSENGER_URL, VIRUS_TOOL_DOWNLOAD_URL } from '../constants/contactLinks';
 import { isAdminUser } from '../utils/membership';
 import '../styles/modern-home.css';
@@ -61,6 +62,7 @@ export function Header({
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
   const [showHistoryMenu, setShowHistoryMenu] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
 
   useEffect(() => {
     try {
@@ -197,18 +199,18 @@ export function Header({
     <>
       <header className="ilsa-modern-navbar">
         <div className="ilsa-modern-navbar-row">
-          <button type="button" className="ilsa-modern-logo ilsa-modern-logo-btn" onClick={handleAnasayfa} aria-label="Anasayfa">
+          <button type="button" className="ilsa-modern-logo ilsa-modern-logo-btn" onClick={handleAnasayfa} aria-label={t('nav.homeAria')}>
             <img src={SITE_LOGO_SRC} alt="ILSA Support" className="ilsa-modern-logo-mark" width={360} height={72} decoding="async" />
           </button>
 
           <nav className="ilsa-modern-menu ilsa-desktop-nav">
-            <button type="button" onClick={handleAnasayfa}>ANASAYFA</button>
-            <button type="button" onClick={handleYeniler}>EN YENİLER</button>
-            <button type="button" onClick={handleFiyatlar}>FİYATLAR</button>
-            <button type="button" onClick={handleFavoriler}>FAVORİLERİM</button>
-            <button type="button" onClick={handleDosyaIste}>DOSYA İSTE</button>
-            <button type="button" onClick={() => openExternal(VIRUS_TOOL_DOWNLOAD_URL)}>VİRÜS TOOL</button>
-            <button type="button" onClick={() => openExternal(CONTACT_MESSENGER_URL)}>İLETİŞİM</button>
+            <button type="button" onClick={handleAnasayfa}>{t('nav.home')}</button>
+            <button type="button" onClick={handleYeniler}>{t('nav.latest')}</button>
+            <button type="button" onClick={handleFiyatlar}>{t('nav.prices')}</button>
+            <button type="button" onClick={handleFavoriler}>{t('nav.favorites')}</button>
+            <button type="button" onClick={handleDosyaIste}>{t('nav.fileRequest')}</button>
+            <button type="button" onClick={() => openExternal(VIRUS_TOOL_DOWNLOAD_URL)}>{t('nav.virusTool')}</button>
+            <button type="button" onClick={() => openExternal(CONTACT_MESSENGER_URL)}>{t('nav.contact')}</button>
           </nav>
 
           <div className="ilsa-modern-nav-actions">
@@ -217,18 +219,18 @@ export function Header({
             {user ? (
               <>
                 {onShowDownloadHistory && (
-                  <button type="button" className="ilsa-modern-icon-btn" onClick={onShowDownloadHistory} title="Geçmiş İndirmeler" aria-label="Geçmiş İndirmeler">
+                  <button type="button" className="ilsa-modern-icon-btn" onClick={onShowDownloadHistory} title={t('nav.downloadHistory')} aria-label={t('nav.downloadHistory')}>
                     <Download size={16} />
                   </button>
                 )}
                 {onShowProfile && (
                   <>
-                    <button type="button" className="ilsa-modern-icon-btn" onClick={onShowProfile} aria-label="Profil">
+                    <button type="button" className="ilsa-modern-icon-btn" onClick={onShowProfile} aria-label={t('nav.profile')}>
                       👤
                     </button>
                     <button type="button" className="ilsa-modern-profile-btn" onClick={onShowProfile}>
                       <span className="ilsa-profile-name-row">
-                        <span>{user.name || user.username || 'Kullanici'}</span>
+                        <span>{user.name || user.username || t('nav.defaultName')}</span>
                         <MembershipBadge user={user} />
                       </span>
                     </button>
@@ -238,28 +240,29 @@ export function Header({
             ) : (
               <>
                 <button type="button" className="ilsa-modern-profile-btn" onClick={onSignIn}>
-                  GİRİŞ
+                  {t('nav.signIn')}
                 </button>
                 <button type="button" className="ilsa-modern-admin-btn" onClick={onSignUp}>
-                  KAYIT
+                  {t('nav.signUp')}
                 </button>
               </>
             )}
+            <LanguageSwitcher compact />
             <button
               type="button"
               className="ilsa-modern-icon-btn ilsa-modern-theme-btn"
               onClick={toggleTheme}
-              title={theme === 'dark' ? 'Acik moda gec' : 'Koyu moda gec'}
-              aria-label={theme === 'dark' ? 'Acik moda gec' : 'Koyu moda gec'}
+              title={theme === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
+              aria-label={theme === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
             >
               {theme === 'dark' ? <Sun size={18} strokeWidth={2.2} /> : <Moon size={18} strokeWidth={2.2} />}
             </button>
             {user && isAdminUser(user) && onShowAdmin && (
-              <button type="button" className="ilsa-modern-admin-btn" onClick={onShowAdmin}>YÖNETİM PANELİ</button>
+              <button type="button" className="ilsa-modern-admin-btn" onClick={onShowAdmin}>{t('nav.adminPanel')}</button>
             )}
             {user && (
               <button type="button" className="ilsa-modern-logout-btn" onClick={onSignOut}>
-                ÇIKIŞ YAP
+                {t('nav.signOut')}
               </button>
             )}
             </div>
@@ -267,7 +270,7 @@ export function Header({
               type="button"
               className="ilsa-modern-icon-btn ilsa-mobile-menu-toggle"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label={mobileMenuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
+              aria-label={mobileMenuOpen ? t('nav.menuClose') : t('nav.menuOpen')}
             >
               {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
             </button>
@@ -276,13 +279,13 @@ export function Header({
 
         {mobileMenuOpen && (
           <div className="ilsa-mobile-menu-panel mt-3 w-full rounded-xl border border-gray-300 bg-white dark:border-white/10 dark:bg-[#0f1b2f] p-3 space-y-2">
-            <button type="button" className={mobileItemClass} onClick={handleAnasayfa}>ANASAYFA</button>
-            <button type="button" className={mobileItemClass} onClick={handleYeniler}>EN YENİLER</button>
-            <button type="button" className={mobileItemClass} onClick={handleFiyatlar}>FİYATLAR</button>
-            <button type="button" className={mobileItemClass} onClick={handleFavoriler}>FAVORİLERİM</button>
-            <button type="button" className={mobileItemClass} onClick={handleDosyaIste}>DOSYA İSTE</button>
-            <button type="button" className={mobileItemClass} onClick={() => openExternal(VIRUS_TOOL_DOWNLOAD_URL)}>VİRÜS TOOL</button>
-            <button type="button" className={mobileItemClass} onClick={() => openExternal(CONTACT_MESSENGER_URL)}>İLETİŞİM</button>
+            <button type="button" className={mobileItemClass} onClick={handleAnasayfa}>{t('nav.home')}</button>
+            <button type="button" className={mobileItemClass} onClick={handleYeniler}>{t('nav.latest')}</button>
+            <button type="button" className={mobileItemClass} onClick={handleFiyatlar}>{t('nav.prices')}</button>
+            <button type="button" className={mobileItemClass} onClick={handleFavoriler}>{t('nav.favorites')}</button>
+            <button type="button" className={mobileItemClass} onClick={handleDosyaIste}>{t('nav.fileRequest')}</button>
+            <button type="button" className={mobileItemClass} onClick={() => openExternal(VIRUS_TOOL_DOWNLOAD_URL)}>{t('nav.virusTool')}</button>
+            <button type="button" className={mobileItemClass} onClick={() => openExternal(CONTACT_MESSENGER_URL)}>{t('nav.contact')}</button>
           </div>
         )}
       </header>
@@ -303,11 +306,11 @@ export function Header({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') submitFileSearch();
                 }}
-                placeholder="DOSYA ARA"
+                placeholder={t('nav.searchPlaceholder')}
               />
             </label>
             <button type="button" className="ilsa-modern-header-search-btn" onClick={submitFileSearch}>
-              ARA
+              {t('common.search')}
             </button>
           </div>
           {showHistoryMenu && filteredHistory.length > 0 && (
@@ -329,7 +332,7 @@ export function Header({
                   <button
                     type="button"
                     className="text-gray-500 hover:text-red-500"
-                    title="Geçmişten kaldır"
+                    title={t('nav.removeSearchHistory')}
                     onMouseDown={(e) => {
                       e.preventDefault();
                       removeSearchHistoryItem(term);

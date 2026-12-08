@@ -4273,3 +4273,13 @@ select {
 .ilsa-nav-actions-flat {
   display: contents;
 }
+
+/* i18n RTL (Arapça) */
+html[dir='rtl'] .ilsa-modern-navbar-row,
+html[dir='rtl'] .ilsa-modern-menu,
+html[dir='rtl'] .ilsa-modern-nav-actions {
+  direction: rtl;
+}
+html[dir='rtl'] .ilsa-modern-header-search input {
+  text-align: right;
+}

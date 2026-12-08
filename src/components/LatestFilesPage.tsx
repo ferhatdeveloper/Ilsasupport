@@ -12,6 +12,7 @@ import { shouldOpenAsGoogleDriveImage } from '../utils/bilgiImageFlag';
 import { usePreparedDownloadModal } from '../hooks/usePreparedDownloadModal';
 import { fetchBrandMarkaPaths, resolveDirectoryIconForGrid, type BrandMarkaPaths } from '../utils/marka_paths_client';
 import { LATEST_FILES_LIMIT, NEW_FILE_BADGE_COUNT, isNewFileByIndex } from '../constants/newFiles';
+import { useI18n } from '../i18n';
 
 interface LatestFilesPageProps {
   user: any | null;
@@ -40,35 +41,41 @@ interface FileItem {
 }
 
 function NewFileBadge({ compact = false }: { compact?: boolean }) {
+  const { t } = useI18n();
   return (
     <span
       className={`yeni-file-badge ilsa-yeni-gif inline-flex shrink-0 items-center justify-center align-middle leading-none ${
         compact ? 'yeni-file-badge--compact' : ''
       }`}
-      aria-label="YENİ"
+      aria-label={t('latest.badgeNew')}
     >
-      <span className="yeni-file-badge-text">YENİ</span>
+      <span className="yeni-file-badge-text">{t('latest.badgeNew')}</span>
     </span>
   );
 }
 
-function formatSizeMb(bytes: unknown): string {
+function formatSizeMb(bytes: unknown, unknownLabel: string): string {
   const n = typeof bytes === 'number' ? bytes : parseFloat(String(bytes ?? ''));
-  if (!Number.isFinite(n) || n <= 0) return 'Boyut bilinmiyor';
+  if (!Number.isFinite(n) || n <= 0) return unknownLabel;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function getLegacyInfoText(file: FileItem, showDownloadHint: boolean): string {
+function getLegacyInfoText(
+  file: FileItem,
+  showDownloadHint: boolean,
+  labels: { sizeUnknown: string; downloadHint: string; dash: string },
+): string {
   const infoText = file.description != null ? String(file.description).trim() : '';
   if (infoText) return infoText;
   const rawSize = file.size != null ? String(file.size).trim() : '';
   if (rawSize) return rawSize;
-  const mb = formatSizeMb(file.size);
-  if (mb !== 'Boyut bilinmiyor') return mb;
-  return showDownloadHint ? 'İNDİRİN' : '—';
+  const mb = formatSizeMb(file.size, labels.sizeUnknown);
+  if (mb !== labels.sizeUnknown) return mb;
+  return showDownloadHint ? labels.downloadHint : labels.dash;
 }
 
 export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onShowAuth }: LatestFilesPageProps) {
+  const { t, locale } = useI18n();
   const [files, setFiles] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list'); // Varsayılan: list
@@ -80,6 +87,12 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
   const [downloadersModal, setDownloadersModal] = useState<{ id: string; name: string } | null>(null);
   const [markaPaths, setMarkaPaths] = useState<BrandMarkaPaths | null>(null);
   const isAdmin = user?.role === 'admin';
+  const infoLabels = {
+    sizeUnknown: t('latest.sizeUnknown'),
+    downloadHint: t('latest.downloadHint'),
+    dash: t('common.dash'),
+  };
+  const dateLocale = locale === 'ar' ? 'ar' : locale === 'en' ? 'en-US' : 'tr-TR';
 
   const getBrandLabel = (file: FileItem) => file.brandName || file.categoryName || '';
   const isSameLabel = (a?: string | null, b?: string | null) =>
@@ -243,25 +256,25 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
       <div className="ilsa-page-container">
         <div className="ilsa-surface mb-6 px-5 py-4 sm:px-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-400 mb-1">
-            ILSA Support Platform
+            {t('latest.platform')}
           </p>
           <h1 className="ilsa-title text-2xl sm:text-3xl font-bold tracking-tight">
-            En Yeni Dosyalar
+            {t('latest.title')}
           </h1>
         </div>
 
         <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="ilsa-surface rounded-xl px-4 py-3">
-            <p className="text-xs uppercase tracking-wide ilsa-muted">Toplam dosya</p>
+            <p className="text-xs uppercase tracking-wide ilsa-muted">{t('latest.totalFiles')}</p>
             <p className="mt-1 text-xl font-semibold ilsa-title">{files.length}</p>
           </div>
           <div className="ilsa-surface rounded-xl px-4 py-3">
-            <p className="text-xs uppercase tracking-wide ilsa-muted">Yeni etiketi</p>
+            <p className="text-xs uppercase tracking-wide ilsa-muted">{t('latest.newBadgeStat')}</p>
             <p className="mt-1 text-xl font-semibold ilsa-title">{Math.min(files.length, NEW_FILE_BADGE_COUNT)}</p>
           </div>
           <div className="ilsa-surface rounded-xl px-4 py-3">
-            <p className="text-xs uppercase tracking-wide ilsa-muted">Gorunum</p>
-            <p className="mt-1 text-xl font-semibold ilsa-title">{viewMode === 'list' ? 'Liste' : 'Grid'}</p>
+            <p className="text-xs uppercase tracking-wide ilsa-muted">{t('latest.viewMode')}</p>
+            <p className="mt-1 text-xl font-semibold ilsa-title">{viewMode === 'list' ? t('latest.viewList') : t('latest.viewGrid')}</p>
           </div>
         </div>
 
@@ -273,9 +286,9 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
               className="mb-3 inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-red-100 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
             >
               <span>←</span>
-              <span>Ana Sayfaya Dön</span>
+              <span>{t('latest.backHome')}</span>
             </button>
-            <h2 className="ilsa-title text-2xl font-bold tracking-tight">Liste</h2>
+            <h2 className="ilsa-title text-2xl font-bold tracking-tight">{t('latest.viewList')}</h2>
           </div>
 
           {/* View Mode Toggle */}
@@ -289,7 +302,7 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
               }`}
             >
               <List className="w-4 h-4" />
-              <span className="font-semibold">Liste</span>
+              <span className="font-semibold">{t('latest.viewList')}</span>
             </button>
             <button
               onClick={() => setViewMode('grid')}
@@ -300,7 +313,7 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
               }`}
             >
               <Grid3x3 className="w-4 h-4" />
-              <span className="font-semibold">Grid</span>
+              <span className="font-semibold">{t('latest.viewGrid')}</span>
             </button>
           </div>
         </div>
@@ -318,8 +331,8 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
         ) : files.length === 0 ? (
           <div className="text-center py-16">
             <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-gray-900 text-xl mb-2">Henüz Dosya Yok</h3>
-            <p className="text-gray-600">Yakında yeni dosyalar eklenecek</p>
+            <h3 className="text-gray-900 text-xl mb-2">{t('latest.emptyTitle')}</h3>
+            <p className="text-gray-600">{t('latest.emptyBody')}</p>
           </div>
         ) : viewMode === 'list' ? (
           // LIST VIEW
@@ -366,11 +379,11 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
 
                       <div className="ilsa-file-card-meta flex flex-wrap items-center gap-2 ilsa-muted font-medium">
                         <span className="font-bold" style={{ color: '#000000' }}>
-                          Tarih: {new Date(file.createdAt).toLocaleString('tr-TR')}
+                          {t('latest.dateLabel')} {new Date(file.createdAt).toLocaleString(dateLocale)}
                         </span>
                         <span className="text-gray-400">|</span>
                         <span className="font-extrabold" style={{ color: '#dc2626' }}>
-                          Bilgi: {getLegacyInfoText(file, !!accessToken)}
+                          {t('latest.infoLabel')} {getLegacyInfoText(file, !!accessToken, infoLabels)}
                         </span>
                         {isAdmin && accessToken ? <span className="text-gray-400">|</span> : null}
                         {isAdmin && accessToken ? (
@@ -501,7 +514,7 @@ export function LatestFilesPage({ user, accessToken, onBack, onShowPremium, onSh
                   )}
                   <div className="flex items-center gap-2">
                     <span>💾</span>
-                    <span>{getLegacyInfoText(file, !!accessToken)}</span>
+                    <span>{getLegacyInfoText(file, !!accessToken, infoLabels)}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="w-3 h-3" />

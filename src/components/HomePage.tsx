@@ -27,6 +27,7 @@ import { Sun, Moon, Download } from 'lucide-react';
 import '../styles/modern-home.css';
 import { applySeo } from '../utils/seoDom';
 import { SEO_DEFAULT_DESCRIPTION, SEO_DEFAULT_TITLE, SEO_SITE_NAME } from '../constants/seoDefaults';
+import { LanguageSwitcher, useI18n } from '../i18n';
 
 /** Header "DOSYA ARA" kutusu — sayfa yenilense de metin kalır */
 const FILE_SEARCH_QUERY_KEY = 'ilsa-file-search-query';
@@ -50,6 +51,7 @@ interface HomePageProps {
 }
 
 export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }: HomePageProps) {
+  const { t } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
@@ -976,8 +978,8 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
           </button>
 
           <nav className="ilsa-modern-menu">
-            <button type="button" onClick={goToHome}>ANASAYFA</button>
-            <button type="button" onClick={() => { setSearchTerm(''); openLatestFiles(); }}>EN YENİLER</button>
+            <button type="button" onClick={goToHome}>{t('nav.home')}</button>
+            <button type="button" onClick={() => { setSearchTerm(''); openLatestFiles(); }}>{t('nav.latest')}</button>
             <button type="button" onClick={openPackagePricing}>FİYATLAR</button>
             <button type="button" onClick={openFavorites}>FAVORİLERİM</button>
             <button type="button" onClick={openFileRequest}>DOSYA İSTE</button>
@@ -1004,7 +1006,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
                 </button>
                 <button type="button" className="ilsa-modern-profile-btn" onClick={openProfileOrAuth}>
                   <span className="ilsa-profile-name-row">
-                    <span>{user.name || user.username || 'Kullanici'}</span>
+                    <span>{user.name || user.username || t('nav.defaultName')}</span>
                     <MembershipBadge user={user} />
                   </span>
                 </button>
@@ -1019,7 +1021,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
                     setShowAuthModal(true);
                   }}
                 >
-                  GİRİŞ
+                  {t('nav.signIn')}
                 </button>
                 <button
                   type="button"
@@ -1029,16 +1031,17 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
                     setShowAuthModal(true);
                   }}
                 >
-                  KAYIT
+                  {t('nav.signUp')}
                 </button>
               </>
             )}
+            <LanguageSwitcher compact />
             <button
               type="button"
               className="ilsa-modern-icon-btn ilsa-modern-theme-btn"
               onClick={toggleTheme}
-              title={theme === 'dark' ? 'Acik moda gec' : 'Koyu moda gec'}
-              aria-label={theme === 'dark' ? 'Acik moda gec' : 'Koyu moda gec'}
+              title={theme === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
+              aria-label={theme === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')}
             >
               {theme === 'dark' ? <Sun size={18} strokeWidth={2.2} /> : <Moon size={18} strokeWidth={2.2} />}
             </button>
@@ -1059,7 +1062,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
           <section className="ilsa-modern-brands-section">
             <div className="ilsa-modern-section-header">
               <div>
-                <h2>Markalar</h2>
+                <h2>{t('home.brands')}</h2>
               </div>
               <div className="ilsa-modern-header-search-wrap">
                 <label className="ilsa-modern-header-search">
@@ -1104,7 +1107,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
           <ModernBreadcrumb
             items={[
               {
-                label: 'Markalar',
+                label: t('home.brands'),
                 onClick: handleBackToBrands,
               },
               ...(selectedBrand ? [{

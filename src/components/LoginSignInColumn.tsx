@@ -4,6 +4,7 @@ import { DesktopAppDownload } from './DesktopAppDownload';
 import { fetchPublicSiteSettings } from '../utils/siteSettingsClient';
 import { getWebRememberPrefill, webSignIn } from '../utils/webRememberMe';
 import { WebRememberMeCheckbox } from './WebRememberMeCheckbox';
+import { useI18n } from '../i18n';
 
 const ENV_ALLOW_WEB =
   import.meta.env.VITE_REQUIRE_ELECTRON_LOGIN === 'false' ||
@@ -38,6 +39,7 @@ export function LoginSignInColumn({
   setSessionError,
   onSignIn,
 }: LoginSignInColumnProps) {
+  const { t } = useI18n();
   const [loginMode, setLoginMode] = useState<'electron_only' | 'web_allowed'>('electron_only');
   const [rememberMe, setRememberMe] = useState(true);
 
@@ -54,7 +56,7 @@ export function LoginSignInColumn({
     <div className="ilsa-surface rounded-2xl p-8 shadow-2xl">
       <div className="flex items-center gap-3 mb-6">
         <Lock className="w-8 h-8 text-purple-400" />
-        <h2 className="text-2xl ilsa-title">Giriş Yap</h2>
+        <h2 className="text-2xl ilsa-title">{t('auth.signInHeading')}</h2>
       </div>
 
       {!showWebSignIn ? (
@@ -114,7 +116,7 @@ export function LoginSignInColumn({
             className="space-y-4"
           >
             <div>
-              <label className="block text-sm text-gray-700 dark:text-gray-300 mb-2">Kullanıcı adı</label>
+              <label className="block text-sm text-gray-700 dark:text-gray-300 mb-2">{t('auth.username')}</label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
@@ -131,7 +133,7 @@ export function LoginSignInColumn({
               </div>
             </div>
             <div>
-              <label className="block text-sm text-gray-700 dark:text-gray-300 mb-2">Şifre</label>
+              <label className="block text-sm text-gray-700 dark:text-gray-300 mb-2">{t('auth.password')}</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
@@ -149,7 +151,7 @@ export function LoginSignInColumn({
               disabled={loading}
               className="w-full py-4 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg font-semibold disabled:opacity-50"
             >
-              {loading ? 'Giriş yapılıyor...' : 'Giriş Yap'}
+              {loading ? t('auth.signInLoading') : t('auth.signInHeading')}
             </button>
           </form>
           {error && (

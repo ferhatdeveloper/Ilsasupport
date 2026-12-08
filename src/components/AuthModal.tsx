@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n';
 import { useState, useEffect } from 'react';
 import { fetchPublicSiteSettings } from '../utils/siteSettingsClient';
 import { getWebRememberPrefill, webSignIn } from '../utils/webRememberMe';
@@ -20,7 +21,9 @@ interface AuthModalProps {
   onSwitchView: () => void;
 }
 
-export function AuthModal({ view, onClose, onSignIn, onSwitchView }: AuthModalProps) {
+export function AuthModal({
+  view, onClose, onSignIn, onSwitchView }: AuthModalProps) {
+  const { t } = useI18n();
   const [loginMode, setLoginMode] = useState<'electron_only' | 'web_allowed'>('electron_only');
   useEffect(() => {
     void fetchPublicSiteSettings().then((s) => setLoginMode(s.loginMode));
@@ -152,12 +155,10 @@ export function AuthModal({ view, onClose, onSignIn, onSwitchView }: AuthModalPr
         </div>
 
         <h2 className="ilsa-title mb-2 text-center">
-          {view === 'signin' ? 'Giriş yap' : 'Hesap oluştur'}
+          {view === 'signin' ? t('auth.signInTitle') : t('auth.signUpTitle')}
         </h2>
         <p className="text-sm text-gray-600 dark:text-gray-400 text-center mb-6">
-          {view === 'signin'
-            ? 'Kullanıcı adı ve şifrenizle giriş yapın.'
-            : 'Kayıt olduktan sonra otomatik giriş yapılır.'}
+          {view === 'signin' ? t('auth.signInSubtitle') : t('auth.signUpSubtitle')}
         </p>
 
         {loginMode === 'electron_only' && !ENV_ALLOW_WEB ? (
@@ -185,7 +186,7 @@ export function AuthModal({ view, onClose, onSignIn, onSwitchView }: AuthModalPr
         <form onSubmit={handleSubmit} className="space-y-4">
           {view === 'signup' && (
             <div>
-              <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">Ad soyad</label>
+              <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">{t('auth.fullName')}</label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
                 <input
@@ -202,7 +203,7 @@ export function AuthModal({ view, onClose, onSignIn, onSwitchView }: AuthModalPr
           )}
 
           <div>
-            <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">Kullanıcı adı</label>
+            <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">{t('auth.username')}</label>
             <div className="relative">
               <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
               <input
@@ -228,7 +229,7 @@ export function AuthModal({ view, onClose, onSignIn, onSwitchView }: AuthModalPr
           </div>
 
           <div>
-            <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">Şifre</label>
+            <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">{t('auth.password')}</label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
               <input
@@ -270,16 +271,16 @@ export function AuthModal({ view, onClose, onSignIn, onSwitchView }: AuthModalPr
             className="w-full bg-purple-600 text-white py-2.5 rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2 font-medium"
           >
             {loading ? (
-              'Lütfen bekleyin…'
+              t('auth.pleaseWait')
             ) : view === 'signin' ? (
               <>
                 <LogIn className="w-4 h-4" />
-                Giriş yap
+                {t('auth.signInSubmit')}
               </>
             ) : (
               <>
                 <UserPlus className="w-4 h-4" />
-                Kayıt ol ve giriş yap
+                {t('auth.signUpSubmit')}
               </>
             )}
           </button>
@@ -289,7 +290,7 @@ export function AuthModal({ view, onClose, onSignIn, onSwitchView }: AuthModalPr
         {loginMode === 'web_allowed' || ENV_ALLOW_WEB ? (
           <div className="mt-4 text-center">
             <button type="button" onClick={onSwitchView} className="text-purple-600 dark:text-purple-400 hover:underline text-sm">
-              {view === 'signin' ? 'Hesabınız yok mu? Kayıt olun' : 'Zaten hesabınız var mı? Giriş yapın'}
+              {view === 'signin' ? t('auth.switchToSignUp') : t('auth.switchToSignIn')}
             </button>
           </div>
         ) : null}
