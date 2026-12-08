@@ -12,9 +12,9 @@ export type DesktopReleaseConfig = {
 
 const DEFAULT_RELEASE: DesktopReleaseConfig = {
   requiredVersion: '1.0.3',
-  latestVersion: '1.0.6',
-  downloadPath: '/downloads/ILSA-Support-Portable-1.0.6.exe',
-  downloadUrl: 'https://ilsasupport.com/downloads/ILSA-Support-Portable-1.0.6.exe',
+  latestVersion: '1.0.9',
+  downloadPath: '/downloads/ILSA-Support-1.0.9.exe',
+  downloadUrl: 'https://ilsasupport.com/downloads/ILSA-Support-1.0.9.exe',
 };
 
 function publicWebBase(): string {
