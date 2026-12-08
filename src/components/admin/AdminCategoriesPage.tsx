@@ -551,6 +551,13 @@ export function AdminCategoriesPage() {
   );
 }
 
+function categoryModalCardClass(isDark: boolean): string {
+  const tone = isDark
+    ? 'border-slate-600/90 bg-slate-900'
+    : 'border-slate-200 bg-white';
+  return `flex w-full max-w-md max-h-[min(70vh,36rem)] flex-col overflow-hidden rounded-2xl border p-8 shadow-2xl ${tone}`;
+}
+
 // Create Category Modal Component
 function CreateCategoryModal({ 
   parentId, 
@@ -637,11 +644,7 @@ function CreateCategoryModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div
-        className={
-          isDark
-            ? 'w-full max-w-md rounded-2xl border border-slate-600/90 bg-slate-900 p-8 shadow-2xl'
-            : 'w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-2xl'
-        }
+        className={categoryModalCardClass(isDark)}
         style={{ colorScheme: isDark ? 'dark' : 'light' }}
         role="dialog"
         aria-modal="true"
@@ -650,12 +653,13 @@ function CreateCategoryModal({
         <h2
           id="create-category-title"
           className={
-            isDark ? 'mb-6 text-2xl font-semibold text-slate-50' : 'mb-6 text-2xl font-semibold text-slate-900'
+            isDark ? 'mb-6 flex-shrink-0 text-2xl font-semibold text-slate-50' : 'mb-6 flex-shrink-0 text-2xl font-semibold text-slate-900'
           }
         >
           Yeni {getLevelName(newLevel)} Ekle
         </h2>
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-col overflow-hidden">
+          <div className="min-h-0 space-y-5 overflow-y-auto">
           <div>
             <label
               htmlFor="create-category-name"
@@ -762,7 +766,8 @@ function CreateCategoryModal({
             </span>{' '}
             olarak oluşturulacak.
           </div>
-          <div className="flex gap-3 pt-2">
+          </div>
+          <div className="flex flex-shrink-0 gap-3 pt-4">
             <button
               type="submit"
               disabled={loading}
@@ -915,11 +920,7 @@ function EditCategoryModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div
-        className={
-          isDark
-            ? 'w-full max-w-lg rounded-2xl border border-slate-600/90 bg-slate-900 p-8 shadow-2xl max-h-[90vh] overflow-y-auto'
-            : 'w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-2xl max-h-[90vh] overflow-y-auto'
-        }
+        className={categoryModalCardClass(isDark)}
         style={{ colorScheme: isDark ? 'dark' : 'light' }}
         role="dialog"
         aria-modal="true"
@@ -928,12 +929,13 @@ function EditCategoryModal({
         <h2
           id="edit-category-title"
           className={
-            isDark ? 'mb-6 text-2xl font-semibold text-slate-50' : 'mb-6 text-2xl font-semibold text-slate-900'
+            isDark ? 'mb-6 flex-shrink-0 text-2xl font-semibold text-slate-50' : 'mb-6 flex-shrink-0 text-2xl font-semibold text-slate-900'
           }
         >
           Kategori düzenle
         </h2>
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-col overflow-hidden">
+          <div className="min-h-0 space-y-5 overflow-y-auto">
           <div>
             <label
               htmlFor="edit-category-name"
@@ -1021,7 +1023,8 @@ function EditCategoryModal({
             <div className={isDark ? 'mb-1 text-xs text-slate-400' : 'mb-1 text-xs text-slate-500'}>Seviye</div>
             <div className={isDark ? 'font-medium text-slate-100' : 'font-medium text-slate-900'}>Level {category.level}</div>
           </div>
-          <div className="flex gap-3 pt-2">
+          </div>
+          <div className="flex flex-shrink-0 gap-3 pt-4">
             <button
               type="submit"
               disabled={loading}

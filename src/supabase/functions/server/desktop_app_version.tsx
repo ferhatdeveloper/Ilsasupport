@@ -100,7 +100,7 @@ export async function assertDesktopClientVersion(
   if (compareSemver(client, release.requiredVersion) < 0) {
     return {
       ok: false,
-      error: `Masaüstü uygulamanız güncel değil (sizin: ${client}, gerekli: ${release.requiredVersion}). Lütfen yeni portable sürümü indirin.`,
+      error: `Masaüstü uygulamanız güncel değil (sizin: ${client}, gerekli: ${release.requiredVersion}). Lütfen yeni sürümü indirin.`,
       errorCode: 'UPDATE_REQUIRED',
       release,
       clientVersion: client,

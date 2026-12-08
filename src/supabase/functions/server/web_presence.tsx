@@ -1,11 +1,58 @@
 /**
- * Web oturum varlığı — eşzamanlı giriş limiti ve sekme kapanma (beacon).
+ * Web oturum varlığı + hafif çevrimiçi nabız.
+ * Çevrimiçi göstergesi `user_online` tablosuna dayanır (KV tarama yok).
  */
 import { getSql } from './pg_client.ts';
 import { getSiteSettings } from './site_settings.tsx';
-import * as kv from './kv_store.tsx';
 
+/** Nabız / son aktivite penceresi — istemci ~45–90 sn’de bir ping atar */
 const ONLINE_WINDOW_MINUTES = 15;
+
+let onlineSummaryCache: { at: number; value: GlobalOnlineSummary } | null = null;
+const ONLINE_SUMMARY_TTL_MS = 12_000;
+
+let lastStaleCleanupAt = 0;
+const STALE_CLEANUP_MIN_MS = 60_000;
+
+export type GlobalOnlineSummary = {
+  onlineUsers: number;
+  onlineUserIds: string[];
+  webSessions: number;
+  webUsers: number;
+  kvSessions: number;
+  sqlSessions: number;
+  totalConnections: number;
+};
+
+export async function ensureUserOnlineSchema(): Promise<void> {
+  const s = getSql();
+  await s.unsafe(`
+    CREATE TABLE IF NOT EXISTS user_online (
+      user_id UUID PRIMARY KEY,
+      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      channel TEXT NOT NULL DEFAULT 'web'
+    )
+  `);
+  await s.unsafe(`
+    CREATE INDEX IF NOT EXISTS idx_user_online_seen
+      ON user_online (last_seen_at DESC)
+  `);
+}
+
+/** Görüntüleme için tek satır upsert — çok hafif */
+export async function touchUserOnline(userId: string, channel = 'web'): Promise<void> {
+  await ensureUserOnlineSchema();
+  const s = getSql();
+  const ch = String(channel || 'web').slice(0, 32);
+  await s`
+    INSERT INTO user_online (user_id, last_seen_at, channel)
+    VALUES (${userId}::uuid, NOW(), ${ch})
+    ON CONFLICT (user_id) DO UPDATE
+      SET last_seen_at = NOW(),
+          channel = EXCLUDED.channel
+  `;
+  onlineSummaryCache = null;
+}
 
 export async function countActiveWebSessions(userId: string): Promise<number> {
   const s = getSql();
@@ -55,6 +102,7 @@ export async function startWebPresence(opts: {
     )
     RETURNING id::text
   `;
+  await touchUserOnline(opts.userId, 'web').catch(() => undefined);
   return String(rows[0]?.id ?? '');
 }
 
@@ -68,6 +116,9 @@ export async function touchWebPresence(sessionKey: string, userId: string): Prom
       AND ended_at IS NULL
     RETURNING id
   `;
+  if (rows.length > 0) {
+    await touchUserOnline(userId, 'web').catch(() => undefined);
+  }
   return rows.length > 0;
 }
 
@@ -96,6 +147,10 @@ export async function endAllWebPresenceForUser(userId: string, reason: string): 
 }
 
 export async function endStaleWebPresence(): Promise<number> {
+  const now = Date.now();
+  if (now - lastStaleCleanupAt < STALE_CLEANUP_MIN_MS) return 0;
+  lastStaleCleanupAt = now;
+
   const settings = await getSiteSettings();
   const sec = settings.web_session_heartbeat_seconds;
   const s = getSql();
@@ -109,18 +164,36 @@ export async function endStaleWebPresence(): Promise<number> {
   return rows.length;
 }
 
-/** Admin panel — çevrimiçi kullanıcı / oturum özeti */
-export async function getGlobalOnlineSummary(): Promise<{
-  onlineUsers: number;
-  webSessions: number;
-  webUsers: number;
-  kvSessions: number;
-  sqlSessions: number;
-  totalConnections: number;
-}> {
-  await endStaleWebPresence();
+/** Admin panel — çevrimiçi kullanıcı / oturum özeti (hafif, önbellekli) */
+export async function getGlobalOnlineSummary(): Promise<GlobalOnlineSummary> {
+  const cached = onlineSummaryCache;
+  if (cached && Date.now() - cached.at < ONLINE_SUMMARY_TTL_MS) {
+    return cached.value;
+  }
+
+  await ensureUserOnlineSchema();
+  void endStaleWebPresence().catch(() => undefined);
+
   const s = getSql();
-  const window = `${ONLINE_WINDOW_MINUTES} minutes`;
+  const windowMin = ONLINE_WINDOW_MINUTES;
+
+  const onlineRows = await s`
+    SELECT DISTINCT uid FROM (
+      SELECT user_id::text AS uid
+      FROM user_online
+      WHERE last_seen_at > NOW() - (${windowMin}::int * INTERVAL '1 minute')
+      UNION
+      SELECT user_id::text AS uid
+      FROM web_presence_sessions
+      WHERE ended_at IS NULL
+        AND last_seen_at > NOW() - (${windowMin}::int * INTERVAL '1 minute')
+      UNION
+      SELECT user_id::text AS uid
+      FROM sessions
+      WHERE is_active = true
+        AND last_activity > NOW() - (${windowMin}::int * INTERVAL '1 minute')
+    ) t
+  `;
 
   const webAgg = await s`
     SELECT
@@ -128,62 +201,31 @@ export async function getGlobalOnlineSummary(): Promise<{
       COUNT(DISTINCT user_id)::int AS users
     FROM web_presence_sessions
     WHERE ended_at IS NULL
-      AND last_seen_at > NOW() - ${window}::interval
+      AND last_seen_at > NOW() - (${windowMin}::int * INTERVAL '1 minute')
   `;
   const sqlAgg = await s`
     SELECT COUNT(*)::int AS sessions
     FROM sessions
     WHERE is_active = true
-      AND last_activity > NOW() - ${window}::interval
+      AND last_activity > NOW() - (${windowMin}::int * INTERVAL '1 minute')
   `;
 
-  const webUserRows = await s`
-    SELECT DISTINCT user_id::text AS uid
-    FROM web_presence_sessions
-    WHERE ended_at IS NULL
-      AND last_seen_at > NOW() - ${window}::interval
-  `;
-  const sqlUserRows = await s`
-    SELECT DISTINCT user_id::text AS uid
-    FROM sessions
-    WHERE is_active = true
-      AND last_activity > NOW() - ${window}::interval
-  `;
-
-  const onlineUserIds = new Set<string>();
-  for (const r of webUserRows || []) onlineUserIds.add(String(r.uid));
-  for (const r of sqlUserRows || []) onlineUserIds.add(String(r.uid));
-
-  const cutoff = Date.now() - ONLINE_WINDOW_MINUTES * 60 * 1000;
-  let kvSessions = 0;
-  const kvEntries = await kv.getByPrefix('session:');
-  for (const entry of kvEntries) {
-    const key = String(entry?.key ?? '');
-    if (!key.startsWith('session:') || key.startsWith('session:token:')) continue;
-    const parts = key.split(':');
-    if (parts.length < 3) continue;
-    const userId = parts[1];
-    const val = entry.value as { lastActivity?: string } | undefined;
-    const lastMs = val?.lastActivity ? new Date(val.lastActivity).getTime() : Date.now();
-    if (lastMs < cutoff) continue;
-    kvSessions++;
-    onlineUserIds.add(userId);
-  }
-
+  const onlineUserIds = (onlineRows || []).map((r) => String(r.uid)).filter(Boolean);
   const webSessions = Number(webAgg[0]?.sessions ?? 0);
   const webUsers = Number(webAgg[0]?.users ?? 0);
   const sqlSessions = Number(sqlAgg[0]?.sessions ?? 0);
-  const totalConnections = webSessions + sqlSessions + kvSessions;
 
-  return {
-    onlineUsers: onlineUserIds.size,
-    onlineUserIds: [...onlineUserIds],
+  const value: GlobalOnlineSummary = {
+    onlineUsers: onlineUserIds.length,
+    onlineUserIds,
     webSessions,
     webUsers,
-    kvSessions,
+    kvSessions: 0,
     sqlSessions,
-    totalConnections,
+    totalConnections: webSessions + sqlSessions,
   };
+  onlineSummaryCache = { at: Date.now(), value };
+  return value;
 }
 
 /** Tek web oturumunu sonlandır (admin) */
@@ -207,7 +249,13 @@ export async function adminKickWebPresence(presenceId: string): Promise<{
     WHERE id = ${presenceId}::uuid AND ended_at IS NULL
   `;
   if (sessionKey) {
-    await kv.del(sessionKey).catch(() => undefined);
+    try {
+      const kv = await import('./kv_store.tsx');
+      await kv.del(sessionKey).catch(() => undefined);
+    } catch {
+      /* ignore */
+    }
   }
+  onlineSummaryCache = null;
   return { userId, sessionKey: sessionKey || null };
 }

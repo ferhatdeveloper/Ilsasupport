@@ -51,6 +51,17 @@ export async function ensureSiteSettingsSchema(): Promise<void> {
       ON web_presence_sessions (user_id) WHERE ended_at IS NULL
   `);
   await s.unsafe(`
+    CREATE TABLE IF NOT EXISTS user_online (
+      user_id UUID PRIMARY KEY,
+      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      channel TEXT NOT NULL DEFAULT 'web'
+    )
+  `);
+  await s.unsafe(`
+    CREATE INDEX IF NOT EXISTS idx_user_online_seen
+      ON user_online (last_seen_at DESC)
+  `);
+  await s.unsafe(`
     CREATE TABLE IF NOT EXISTS login_events (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       user_id UUID,

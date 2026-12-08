@@ -8,7 +8,7 @@ type FavoriteStarButtonProps = {
   className?: string;
 };
 
-/** Dosya kartlarında favori yıldızı — aktifken sarı dolu görünür */
+/** Dosya kartlarında favori yıldızı — kırmızı (aktifken dolu) */
 export function FavoriteStarButton({
   active,
   onToggle,
@@ -34,8 +34,8 @@ export function FavoriteStarButton({
         padding,
         'rounded-lg border transition-all duration-200',
         active
-          ? 'border-yellow-400 bg-yellow-400/20 ring-2 ring-yellow-400/50 shadow-sm shadow-yellow-500/25'
-          : 'border-gray-300 bg-white/80 hover:border-yellow-400/70 hover:bg-yellow-50 dark:border-gray-600 dark:bg-transparent dark:hover:bg-yellow-900/20',
+          ? 'border-red-500 bg-red-500/15 ring-2 ring-red-500/40 shadow-sm shadow-red-500/20'
+          : 'border-red-400 bg-white/80 hover:border-red-500 hover:bg-red-50 dark:border-red-500/70 dark:bg-transparent dark:hover:bg-red-950/30',
         disabled ? 'opacity-50 cursor-not-allowed' : '',
         className,
       ]
@@ -47,10 +47,10 @@ export function FavoriteStarButton({
           iconSize,
           'transition-colors duration-200',
           active
-            ? 'fill-yellow-400 stroke-yellow-500 text-yellow-400'
-            : 'fill-transparent stroke-gray-400 text-gray-400',
+            ? 'fill-red-500 stroke-red-600 text-red-500'
+            : 'fill-transparent stroke-red-500 text-red-500',
         ].join(' ')}
-        strokeWidth={active ? 2 : 1.75}
+        strokeWidth={active ? 2 : 2.25}
       />
     </button>
   );

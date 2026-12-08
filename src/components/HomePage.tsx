@@ -20,7 +20,7 @@ import { apiFunctionsBase } from '../utils/supabase/info';
 import { isLoggedIn } from '../utils/secureApi';
 import { isAdminUser, PREMIUM_UPSELL_ENABLED } from '../utils/membership';
 import { MembershipBadge } from './MembershipBadge';
-import { CONTACT_MESSENGER_URL } from '../constants/contactLinks';
+import { CONTACT_MESSENGER_URL, VIRUS_TOOL_DOWNLOAD_URL } from '../constants/contactLinks';
 import { fetchBrandMarkaPaths, resolveBrandIconForGrid, type BrandMarkaPaths } from '../utils/marka_paths_client';
 import { useTheme } from '../contexts/ThemeContext';
 import { Sun, Moon, Download } from 'lucide-react';
@@ -395,9 +395,13 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSearchSubmit = () => {
-    const term = searchTerm.trim();
-    setDebouncedSearchTerm(term ? searchTerm : '');
+  const handleSearchSubmit = (termOverride?: string) => {
+    const raw = typeof termOverride === 'string' ? termOverride : searchTerm;
+    const term = raw.trim();
+    if (typeof termOverride === 'string') setSearchTerm(raw);
+    setDebouncedSearchTerm(term ? raw : '');
+    // En Yeniler / Favoriler vb. açıkken arama → normal arama sonuçlarına geç
+    if (term) closeOverlayPages();
   };
 
   /** Misafir: profil yerine giriş modalı */
@@ -537,7 +541,8 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
 
   if (hasActiveSearch) {
     return (
-      <div className="ilsa-page">
+      <div className="ilsa-modern-page">
+        <div className="ilsa-modern-shell">
         <Header
           user={user}
           onSignIn={() => {
@@ -561,10 +566,11 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
           onGoHome={goToHome}
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
+          onSearchSubmit={handleSearchSubmit}
           autoFocusSearch
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="ilsa-subpage-body">
           <button
             onClick={() => {
               setDebouncedSearchTerm('');
@@ -599,6 +605,8 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
                 setSearchReturnTerm(currentSearchTerm);
                 setNavigatedFromSearch(true);
               }
+              // Overlay (En Yeniler vb.) açık kalırsa klasör yerine yine o sayfaya düşülür
+              closeOverlayPages();
               setSelectedBrand(nav.brandId);
               setSelectedCategory(nav.categoryId);
               setSelectedSubcategory(nav.subcategoryId);
@@ -620,6 +628,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
               setShowAuthModal(true);
             }}
           />
+        </div>
         </div>
 
         {showAuthModal && (
@@ -650,7 +659,8 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
   // If profile page is shown, render only profile page
   if (showProfilePage && isLoggedIn(user, accessToken)) {
     return (
-      <>
+      <div className="ilsa-modern-page">
+        <div className="ilsa-modern-shell">
         <Header
           user={user}
           onSignIn={() => {
@@ -674,6 +684,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
           onGoHome={goToHome}
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
+          onSearchSubmit={handleSearchSubmit}
         />
         <ProfilePage
           user={user}
@@ -681,20 +692,22 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
           onClose={() => setShowProfilePage(false)}
           onSignOut={onSignOut}
         />
+        </div>
         {showDownloadHistory && isLoggedIn(user, accessToken) && (
           <DownloadHistory
             accessToken={accessToken}
             onClose={() => setShowDownloadHistory(false)}
           />
         )}
-      </>
+      </div>
     );
   }
 
   // Paket fiyatları & karşılaştırma (Halabtech tarzı tam sayfa)
   if (showPackagePricing) {
     return (
-      <div className="ilsa-page">
+      <div className="ilsa-modern-page">
+        <div className="ilsa-modern-shell">
         <Header
           user={user}
           onSignIn={() => {
@@ -724,8 +737,10 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
           onGoHome={goToHome}
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
+          onSearchSubmit={handleSearchSubmit}
         />
         <PackagePricingPage onBack={() => setShowPackagePricing(false)} />
+        </div>
         <Footer />
         {showAuthModal && (
           <AuthModal
@@ -750,12 +765,13 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
 
   if (showFavoritesPage && isLoggedIn(user, accessToken)) {
     return (
-      <div className="ilsa-page">
+      <>
         <FavoritesPage
           user={user}
           accessToken={accessToken}
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
+          onSearchSubmit={handleSearchSubmit}
           onBack={() => setShowFavoritesPage(false)}
           onSignIn={() => {
             setAuthView('signin');
@@ -791,18 +807,19 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
         {PREMIUM_UPSELL_ENABLED && showPremiumModal && (
           <PremiumModal user={user} accessToken={accessToken} onClose={() => setShowPremiumModal(false)} />
         )}
-      </div>
+      </>
     );
   }
 
   if (showFileRequestPage && isLoggedIn(user, accessToken)) {
     return (
-      <div className="ilsa-page">
+      <>
         <FileRequestPage
           user={user}
           accessToken={accessToken}
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
+          onSearchSubmit={handleSearchSubmit}
           onBack={() => setShowFileRequestPage(false)}
           onSignIn={() => {
             setAuthView('signin');
@@ -838,14 +855,15 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
         {PREMIUM_UPSELL_ENABLED && showPremiumModal && (
           <PremiumModal user={user} accessToken={accessToken} onClose={() => setShowPremiumModal(false)} />
         )}
-      </div>
+      </>
     );
   }
 
   // If latest files page is shown, render only latest files page
   if (showLatestFilesPage) {
     return (
-      <>
+      <div className="ilsa-modern-page">
+        <div className="ilsa-modern-shell">
         <Header
           user={user}
           onSignIn={() => {
@@ -869,6 +887,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
           onGoHome={goToHome}
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
+          onSearchSubmit={handleSearchSubmit}
         />
         <LatestFilesPage
           user={user}
@@ -880,19 +899,21 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
             setShowAuthModal(true);
           }}
         />
+        </div>
         {showDownloadHistory && isLoggedIn(user, accessToken) && (
           <DownloadHistory
             accessToken={accessToken}
             onClose={() => setShowDownloadHistory(false)}
           />
         )}
-      </>
+      </div>
     );
   }
 
   if (showInfoPages) {
     return (
-      <div className="ilsa-page">
+      <div className="ilsa-modern-page">
+        <div className="ilsa-modern-shell">
         <Header
           user={user}
           onSignIn={() => {
@@ -923,8 +944,10 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
           onGoHome={goToHome}
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
+          onSearchSubmit={handleSearchSubmit}
         />
         <InfoPagesPublic onBack={() => setShowInfoPages(false)} />
+        </div>
         <Footer />
         {showAuthModal && (
           <AuthModal
@@ -962,7 +985,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
             <button type="button" onClick={openPackagePricing}>FİYATLAR</button>
             <button type="button" onClick={openFavorites}>FAVORİLERİM</button>
             <button type="button" onClick={openFileRequest}>DOSYA İSTE</button>
-            <button type="button" onClick={() => window.open('https://drive.google.com/file/d/1lLusXCrso2kdWPme1VOfuhhsV15ggLE7/view', '_blank', 'noopener,noreferrer')}>VİRÜS TOOL</button>
+            <button type="button" onClick={() => window.open(VIRUS_TOOL_DOWNLOAD_URL, '_blank', 'noopener,noreferrer')}>VİRÜS TOOL</button>
             <button type="button" onClick={() => window.open(CONTACT_MESSENGER_URL, '_blank', 'noopener,noreferrer')}>İLETİŞİM</button>
           </nav>
 
@@ -986,7 +1009,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
                 <button type="button" className="ilsa-modern-profile-btn" onClick={openProfileOrAuth}>
                   <span className="ilsa-profile-name-row">
                     <span>{user.name || user.username || 'Kullanici'}</span>
-                    <MembershipBadge user={user} accessToken={accessToken} />
+                    <MembershipBadge user={user} />
                   </span>
                 </button>
               </>
@@ -1185,6 +1208,7 @@ export function HomePage({ user, accessToken, onSignIn, onSignOut, onShowAdmin }
                 setSearchReturnTerm(currentSearchTerm);
                 setNavigatedFromSearch(true);
               }
+              closeOverlayPages();
               setSelectedBrand(nav.brandId);
               setSelectedCategory(nav.categoryId);
               setSelectedSubcategory(nav.subcategoryId);

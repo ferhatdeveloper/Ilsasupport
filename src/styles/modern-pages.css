@@ -5,9 +5,39 @@
 }
 
 .ilsa-page-container {
-  width: min(100%, 1600px);
+  width: min(100%, 1860px);
+  max-width: 1860px;
   margin: 0 auto;
-  padding: 18px 12px 28px;
+  padding: 12px 10px 18px;
+}
+
+/* Kabuğun içinde ikinci bir max-width / yatay boşluk sütunu kaydırmasın */
+.ilsa-modern-shell .ilsa-page-container,
+.ilsa-modern-shell > .ilsa-subpage-body,
+.ilsa-modern-shell > .max-w-7xl,
+.ilsa-modern-shell > .max-w-4xl,
+.ilsa-modern-shell > .max-w-3xl,
+.ilsa-modern-shell > .max-w-2xl,
+.ilsa-modern-shell > .max-w-xl {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.ilsa-page-container.max-w-7xl,
+.ilsa-page-container.max-w-5xl,
+.ilsa-page-container.max-w-4xl,
+.ilsa-page-container.max-w-3xl,
+.ilsa-page-container.max-w-2xl,
+.ilsa-page-container.max-w-xl,
+.ilsa-modern-shell.max-w-7xl,
+.ilsa-modern-shell.max-w-4xl,
+.ilsa-modern-shell.max-w-2xl {
+  max-width: 1860px;
+  width: min(100%, 1860px);
 }
 
 .ilsa-surface {
@@ -193,14 +223,12 @@
   font-size: 0.8125rem !important;
 }
 
-/* YENİ rozeti — .ilsa-modern-frame img { max-width:100% } kuralını geçersiz kıl */
-.ilsa-page-latest-files .yeni-file-badge-img {
-  display: inline-block !important;
+/* «yeni» rozeti — En Yeniler listesinde sabit boyut */
+.ilsa-page-latest-files .yeni-file-badge.ilsa-yeni-gif {
+  display: inline-flex !important;
   width: auto !important;
-  max-width: 110px !important;
-  height: 36px !important;
-  max-height: 36px !important;
-  object-fit: contain;
+  max-width: none !important;
+  height: auto !important;
 }
 
 .ilsa-folder-grid-name {
@@ -246,4 +274,82 @@
 
 :root.light .ilsa-page .bg-white {
   background-color: #ffffff !important;
+}
+
+/* Profil: indirme listesi sayfa içerik genişliğini kullansın.
+   lg:grid-cols-[280px_1fr] index.css'te yok; burada gerçek ızgara. */
+.ilsa-profile-layout {
+  display: grid;
+  width: 100%;
+  max-width: none;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .ilsa-profile-layout--split {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+}
+
+.ilsa-profile-nav,
+.ilsa-profile-panel {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.ilsa-profile-history-tab {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ilsa-profile-downloads {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.ilsa-profile-download-list {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ilsa-profile-download-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.55rem 0;
+}
+
+.ilsa-profile-download-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ilsa-profile-download-name {
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ilsa-profile-download-meta {
+  margin-top: 0.1rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ilsa-profile-panel-scroll {
+  max-height: min(70vh, calc(100vh - 220px));
+  overflow-y: auto;
 }

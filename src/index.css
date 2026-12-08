@@ -763,6 +763,28 @@
     max-height: 80vh;
   }
 
+  .max-h-\[min\(70vh\,24rem\)\] {
+    max-height: min(70vh, 24rem);
+  }
+
+  .max-h-\[min\(70vh\,36rem\)\] {
+    max-height: min(70vh, 36rem);
+  }
+
+  /* Kategori modalı: gövde kayarken çubuk görünsün (ince overlay kaybolmasın). */
+  .max-h-\[min\(70vh\,36rem\)\] .overflow-y-auto {
+    scrollbar-color: #94a3b8 transparent;
+  }
+
+  .max-h-\[min\(70vh\,36rem\)\] .overflow-y-auto::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  .max-h-\[min\(70vh\,36rem\)\] .overflow-y-auto::-webkit-scrollbar-thumb {
+    background-color: #94a3b8;
+    border-radius: 999px;
+  }
+
   .max-h-\[90vh\] {
     max-height: 90vh;
   }
@@ -777,6 +799,10 @@
 
   .max-h-full {
     max-height: 100%;
+  }
+
+  .min-h-0 {
+    min-height: calc(var(--spacing) * 0);
   }
 
   .min-h-screen {
@@ -4174,4 +4200,76 @@ input,
 textarea,
 select {
   font: inherit;
+}
+
+/* «yeni» rozeti: siyah GIF arka plan + kırmızı yanıp sönen yazı (ilk 50 en yeni). */
+@keyframes ilsa-yeni-text-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
+.ilsa-yeni-gif,
+.yeni-file-badge.ilsa-yeni-gif {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  line-height: 1;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 4px;
+  background-color: #000;
+  background-image: url('/img/yeni-badge-bg.gif?v=1');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: none;
+}
+
+.yeni-file-badge--compact {
+  min-height: 32px;
+  padding: 5px 12px;
+}
+
+.yeni-file-badge-text {
+  position: relative;
+  z-index: 1;
+  color: #ff0000;
+  font-size: 1.125rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: none;
+  animation: ilsa-yeni-text-blink 1s steps(1, end) infinite;
+}
+
+.yeni-file-badge--compact .yeni-file-badge-text {
+  font-size: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ilsa-yeni-gif,
+  .yeni-file-badge.ilsa-yeni-gif {
+    background-image: none;
+    background-color: #000;
+  }
+
+  .yeni-file-badge-text {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* İç sayfa sağ kümesi: kutu üretmeden anasayfa çerçevesine bağlanır */
+.ilsa-nav-actions-flat {
+  display: contents;
 }
