@@ -1,22 +1,22 @@
 import { formatMembershipRemainingLabel } from '../utils/membership';
-import { useI18n } from '../i18n';
 
 type Props = {
-  user: { role?: string; plan?: string; expiresAt?: string | null } | null | undefined;
+  user: Record<string, unknown> | null | undefined;
 };
 
-export function MembershipBadge({ user }: Props) {
-  const { t } = useI18n();
-  const label = formatMembershipRemainingLabel(
+function labelFromUser(user: Props['user']): string | null {
+  return formatMembershipRemainingLabel(
     user as Parameters<typeof formatMembershipRemainingLabel>[0],
-    t,
   );
+}
+
+/** Üye adının yanında kalan süre. Oturum yenilemesi App içindeki dakikalık kontroldedir. */
+export function MembershipBadge({ user }: Props) {
+  const label = labelFromUser(user);
   if (!label) return null;
+
   return (
-    <span
-      className="ilsa-membership-badge text-[11px] font-semibold text-emerald-400"
-      title={t('membership.tooltip')}
-    >
+    <span className="ilsa-membership-badge" title="Üyelik süresi">
       {label}
     </span>
   );

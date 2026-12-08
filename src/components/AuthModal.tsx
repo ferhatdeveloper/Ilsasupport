@@ -1,4 +1,3 @@
-import { useI18n } from '../i18n';
 import { useState, useEffect } from 'react';
 import { fetchPublicSiteSettings } from '../utils/siteSettingsClient';
 import { getWebRememberPrefill, webSignIn } from '../utils/webRememberMe';
@@ -21,9 +20,7 @@ interface AuthModalProps {
   onSwitchView: () => void;
 }
 
-export function AuthModal({
-  view, onClose, onSignIn, onSwitchView }: AuthModalProps) {
-  const { t } = useI18n();
+export function AuthModal({ view, onClose, onSignIn, onSwitchView }: AuthModalProps) {
   const [loginMode, setLoginMode] = useState<'electron_only' | 'web_allowed'>('electron_only');
   useEffect(() => {
     void fetchPublicSiteSettings().then((s) => setLoginMode(s.loginMode));
@@ -155,10 +152,12 @@ export function AuthModal({
         </div>
 
         <h2 className="ilsa-title mb-2 text-center">
-          {view === 'signin' ? t('auth.signInTitle') : t('auth.signUpTitle')}
+          {view === 'signin' ? 'Giriş yap' : 'Hesap oluştur'}
         </h2>
         <p className="text-sm text-gray-600 dark:text-gray-400 text-center mb-6">
-          {view === 'signin' ? t('auth.signInSubtitle') : t('auth.signUpSubtitle')}
+          {view === 'signin'
+            ? 'Kullanıcı adı ve şifrenizle giriş yapın.'
+            : 'Kayıt olduktan sonra otomatik giriş yapılır.'}
         </p>
 
         {loginMode === 'electron_only' && !ENV_ALLOW_WEB ? (
@@ -186,7 +185,7 @@ export function AuthModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           {view === 'signup' && (
             <div>
-              <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">{t('auth.fullName')}</label>
+              <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">Ad soyad</label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
                 <input
@@ -203,7 +202,7 @@ export function AuthModal({
           )}
 
           <div>
-            <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">{t('auth.username')}</label>
+            <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">Kullanıcı adı</label>
             <div className="relative">
               <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
               <input
@@ -229,7 +228,7 @@ export function AuthModal({
           </div>
 
           <div>
-            <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">{t('auth.password')}</label>
+            <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">Şifre</label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
               <input
@@ -271,16 +270,16 @@ export function AuthModal({
             className="w-full bg-purple-600 text-white py-2.5 rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2 font-medium"
           >
             {loading ? (
-              t('auth.pleaseWait')
+              'Lütfen bekleyin…'
             ) : view === 'signin' ? (
               <>
                 <LogIn className="w-4 h-4" />
-                {t('auth.signInSubmit')}
+                Giriş yap
               </>
             ) : (
               <>
                 <UserPlus className="w-4 h-4" />
-                {t('auth.signUpSubmit')}
+                Kayıt ol ve giriş yap
               </>
             )}
           </button>
@@ -290,7 +289,7 @@ export function AuthModal({
         {loginMode === 'web_allowed' || ENV_ALLOW_WEB ? (
           <div className="mt-4 text-center">
             <button type="button" onClick={onSwitchView} className="text-purple-600 dark:text-purple-400 hover:underline text-sm">
-              {view === 'signin' ? t('auth.switchToSignUp') : t('auth.switchToSignIn')}
+              {view === 'signin' ? 'Hesabınız yok mu? Kayıt olun' : 'Zaten hesabınız var mı? Giriş yapın'}
             </button>
           </div>
         ) : null}

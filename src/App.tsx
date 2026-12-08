@@ -6,7 +6,6 @@ const AdminDashboard = lazy(() =>
   import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
 );
 import { ThemeProvider } from './contexts/ThemeContext';
-import { useI18n } from './i18n';
 import { SeoHead } from './components/SeoHead';
 import { SEO_DEFAULT_DESCRIPTION, SEO_SITE_NAME } from './constants/seoDefaults';
 import {
@@ -62,7 +61,6 @@ export default function App() {
 }
 
 function AppContent() {
-  const { t } = useI18n();
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -554,14 +552,14 @@ function AppContent() {
     return (
       <>
         <SeoHead
-          title={t('common.loadingSeoTitle', { siteName: SEO_SITE_NAME })}
+          title={`Yükleniyor — ${SEO_SITE_NAME}`}
           description={SEO_DEFAULT_DESCRIPTION}
           noindex
         />
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-purple-900 to-pink-900">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="mt-4 text-white">{t('common.loading')}</p>
+          <p className="mt-4 text-white">Yükleniyor...</p>
         </div>
       </div>
       </>
