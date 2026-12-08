@@ -16,6 +16,7 @@ import {
   canOpenWebSession,
   startWebPresence,
   touchWebPresence,
+  touchUserOnline,
   endWebPresence,
   endStaleWebPresence,
   countActiveWebSessions,
@@ -124,6 +125,21 @@ export function setupSettingsEndpoints(app: Hono): void {
     }
   });
 
+  /** Hafif çevrimiçi nabız — tüm istemciler (web + masaüstü) */
+  app.post('/make-server-47081311/online-heartbeat', async (c) => {
+    try {
+      const auth = await resolveUserFromBearer(c);
+      if (auth instanceof Response) return auth;
+      const body = await c.req.json().catch(() => ({}));
+      const channel = String(body.channel || 'web').slice(0, 32);
+      await touchUserOnline(auth.userId, channel);
+      return c.json({ success: true });
+    } catch (e) {
+      console.error('[online-heartbeat]', e);
+      return c.json({ error: 'Nabız başarısız' }, 500);
+    }
+  });
+
   app.post('/make-server-47081311/web-presence/start', async (c) => {
     try {
       const auth = await resolveUserFromBearer(c);
@@ -163,8 +179,11 @@ export function setupSettingsEndpoints(app: Hono): void {
       const body = await c.req.json().catch(() => ({}));
       const sessionKey = String(body.sessionKey || '').trim();
       if (!sessionKey) return c.json({ error: 'sessionKey gerekli' }, 400);
-      await endStaleWebPresence();
+      void endStaleWebPresence().catch(() => undefined);
       const ok = await touchWebPresence(sessionKey, auth.userId);
+      if (!ok) {
+        await touchUserOnline(auth.userId, 'web').catch(() => undefined);
+      }
       return c.json({ success: ok });
     } catch (e) {
       return c.json({ error: 'Ping başarısız' }, 500);

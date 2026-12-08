@@ -42,26 +42,46 @@ function sendPresenceEndBeacon(sessionKey: string, userId: string): void {
   });
 }
 
-/** Sekme gizliyken nabız durur — sunucu yükünü azaltır */
+/**
+ * Çevrimiçi nabız — web + masaüstü.
+ * Sekme gizliyken durur; tek satırlık upsert ile sunucuyu yormaz.
+ */
 export function useWebPresence(user: { id?: string } | null, heartbeatSeconds = 90): void {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastPingRef = useRef(0);
 
   useEffect(() => {
-    if (!user?.id || isElectronShell()) return;
+    if (!user?.id) return;
     const jwt = getStoredJwtAccessToken();
     if (!jwt || !isJwtAccessToken(jwt)) return;
 
-    const sessionKey = getStoredWebPresenceKey();
-    if (!sessionKey) return;
+    const electron = isElectronShell();
+    // Masaüstünde biraz daha seyrek nabız (yük düşük kalsın)
+    const minMs = Math.max(electron ? 60_000 : 45_000, heartbeatSeconds * 1000);
+    const channel = electron ? 'desktop' : 'web';
 
-    const minMs = Math.max(30_000, heartbeatSeconds * 1000);
-
-    const ping = async () => {
+    const heartbeat = async () => {
       if (document.visibilityState === 'hidden') return;
       const now = Date.now();
       if (now - lastPingRef.current < minMs - 2000) return;
       lastPingRef.current = now;
+      try {
+        await fetch(`${apiFunctionsBase}/online-heartbeat`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${jwt}`,
+          },
+          body: JSON.stringify({ channel }),
+        });
+      } catch {
+        /* ignore */
+      }
+
+      // Web oturum limiti için opsiyonel presence ping (masaüstünde atlanır)
+      if (electron) return;
+      const sessionKey = getStoredWebPresenceKey();
+      if (!sessionKey) return;
       try {
         await fetch(`${apiFunctionsBase}/web-presence/ping`, {
           method: 'POST',
@@ -78,8 +98,8 @@ export function useWebPresence(user: { id?: string } | null, heartbeatSeconds = 
 
     const startInterval = () => {
       if (intervalRef.current) return;
-      void ping();
-      intervalRef.current = setInterval(() => void ping(), minMs);
+      void heartbeat();
+      intervalRef.current = setInterval(() => void heartbeat(), minMs);
     };
 
     const stopInterval = () => {
@@ -98,7 +118,9 @@ export function useWebPresence(user: { id?: string } | null, heartbeatSeconds = 
     document.addEventListener('visibilitychange', onVisibility);
 
     const onUnload = () => {
-      sendPresenceEndBeacon(sessionKey, String(user.id));
+      if (electron) return;
+      const sessionKey = getStoredWebPresenceKey();
+      if (sessionKey) sendPresenceEndBeacon(sessionKey, String(user.id));
     };
     window.addEventListener('pagehide', onUnload);
     window.addEventListener('beforeunload', onUnload);
