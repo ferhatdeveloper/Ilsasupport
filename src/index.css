@@ -4202,44 +4202,53 @@ select {
   font: inherit;
 }
 
-/* YENİ rozeti: arkada net kırmızı zemin, yavaş yanıp sönme (1.6 sn). Yıldız ve yazı solmaz. */
-@keyframes ilsa-yeni-red-pulse {
-  0%,
-  100% {
-    background-color: #d0121c;
-    box-shadow: 0 0 4px 0 rgba(208, 18, 28, 0.45);
-  }
-  50% {
-    background-color: #ff3a3a;
-    box-shadow: 0 0 14px 3px rgba(255, 45, 45, 0.9);
-  }
-}
-
-.ilsa-yeni-red {
+/* «yeni» rozeti: siyah GIF arka plan + kırmızı yazı (ilk 3 en yeni). */
+.ilsa-yeni-gif,
+.yeni-file-badge.ilsa-yeni-gif {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
+  justify-content: center;
   vertical-align: middle;
   line-height: 1;
-  background-color: #d0121c;
-  border-radius: 6px;
-  padding: 2px 4px;
-  animation: ilsa-yeni-red-pulse 1.6s ease-in-out infinite;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background-color: #000;
+  background-image: url('/img/yeni-badge-bg.gif?v=1');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: none;
 }
 
-.ilsa-yeni-red .yeni-file-badge-img {
+.yeni-file-badge--compact {
+  min-height: 24px;
+  padding: 3px 8px;
+}
+
+.yeni-file-badge-text {
   position: relative;
   z-index: 1;
-  opacity: 1;
-  filter: none;
-  background-color: transparent;
+  color: #ff0000;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+.yeni-file-badge--compact .yeni-file-badge-text {
+  font-size: 0.6875rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ilsa-yeni-red {
-    animation: none;
-    background-color: #e10600;
-    box-shadow: none;
+  .ilsa-yeni-gif,
+  .yeni-file-badge.ilsa-yeni-gif {
+    background-image: none;
+    background-color: #000;
   }
 }
 

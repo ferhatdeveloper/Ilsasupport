@@ -40,19 +40,14 @@ interface FileItem {
 }
 
 function NewFileBadge({ compact = false }: { compact?: boolean }) {
-  const heightPx = compact ? 36 : 40;
-  const maxWidthPx = Math.round(heightPx * 2.45);
   return (
-    <span className="yeni-file-badge ilsa-yeni-red inline-flex shrink-0 items-center align-middle leading-none">
-      <img
-        src="/img/yeni-badge.png?v=9"
-        alt="YENİ"
-        draggable={false}
-        width={maxWidthPx}
-        height={heightPx}
-        className="yeni-file-badge-img block object-contain select-none"
-        style={{ height: heightPx, width: 'auto', maxHeight: heightPx, maxWidth: maxWidthPx }}
-      />
+    <span
+      className={`yeni-file-badge ilsa-yeni-gif inline-flex shrink-0 items-center justify-center align-middle leading-none ${
+        compact ? 'yeni-file-badge--compact' : ''
+      }`}
+      aria-label="yeni"
+    >
+      <span className="yeni-file-badge-text">yeni</span>
     </span>
   );
 }
