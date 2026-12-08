@@ -147,6 +147,42 @@ function withTimeout(promise, ms, message) {
   ]);
 }
 
+function isAbortError(err) {
+  if (!err) return false;
+  if (err.name === 'AbortError') return true;
+  const msg = String(err.message || err || '');
+  return /operation was aborted|aborted|AbortError/i.test(msg);
+}
+
+function friendlyNetworkError(err, fallback) {
+  if (isAbortError(err)) {
+    return 'Sunucu yanıt vermedi (zaman aşımı). İnternet bağlantınızı kontrol edip tekrar deneyin.';
+  }
+  return String(err?.message || fallback || 'Bağlantı hatası');
+}
+
+/** AbortController ile fetch; zaman aşımında İngilizce AbortError yerine Türkçe mesaj */
+async function fetchWithTimeout(url, opts, ms, timeoutMessage) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: controller.signal });
+  } catch (e) {
+    if (isAbortError(e)) {
+      const err = new Error(
+        timeoutMessage ||
+          `İstek zaman aşımına uğradı (${Math.round(ms / 1000)} sn). Tekrar deneyin.`,
+      );
+      err.name = 'AbortError';
+      err.code = 'TIMEOUT';
+      throw err;
+    }
+    throw e;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function focusLoginWindow() {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.show();
@@ -191,12 +227,9 @@ async function ensureSignProxy() {
 async function checkDesktopVersion() {
   const version = app.getVersion();
   const apiBase = config.apiBase.replace(/\/$/, '');
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
     const url = `${apiBase}/desktop-app-config?version=${encodeURIComponent(version)}`;
-    const response = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeout);
+    const response = await fetchWithTimeout(url, {}, 8000, 'Sürüm kontrolü zaman aşımı');
     if (!response.ok) {
       return { ok: true, offline: true, clientVersion: version };
     }
@@ -223,7 +256,6 @@ async function checkDesktopVersion() {
     }
     return { ok: true, ...base };
   } catch {
-    clearTimeout(timeout);
     return { ok: true, offline: true, clientVersion: version };
   }
 }
@@ -479,7 +511,12 @@ ipcMain.handle('signed-fetch', async (_event, payload) => {
     fetchOpts.body = body;
   }
 
-  const upstream = await fetch(targetUrl, fetchOpts);
+  const upstream = await fetchWithTimeout(
+    targetUrl,
+    fetchOpts,
+    45000,
+    'API isteği zaman aşımına uğradı. Tekrar deneyin.',
+  );
   const text = await upstream.text();
   const outHeaders = {};
   upstream.headers.forEach((v, k) => {
@@ -512,7 +549,12 @@ async function signedApiRequest(method, pathSuffix, bearerToken, hardwareId, bod
     headers['Content-Type'] = 'application/json';
     fetchOpts.body = JSON.stringify(body);
   }
-  return fetch(url, fetchOpts);
+  return fetchWithTimeout(
+    url,
+    fetchOpts,
+    45000,
+    'Tarayıcı oturumu isteği zaman aşımına uğradı. Tekrar deneyin.',
+  );
 }
 
 async function readJsonResponse(res) {
@@ -538,14 +580,19 @@ async function bootstrapSecureSession(oneTimeToken, hardwareId) {
   const pathForSig = new URL(profileUrl).pathname;
   const signHeaders = signApiRequest(keys.privateKey, 'GET', pathForSig, oneTimeToken);
 
-  const res = await fetch(profileUrl, {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${oneTimeToken}`,
-      'X-Hardware-ID': hardwareId,
-      ...signHeaders,
+  const res = await fetchWithTimeout(
+    profileUrl,
+    {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${oneTimeToken}`,
+        'X-Hardware-ID': hardwareId,
+        ...signHeaders,
+      },
     },
-  });
+    45000,
+    'Oturum doğrulama zaman aşımına uğradı. Tekrar giriş yapın.',
+  );
 
   const text = await res.text();
   let data = {};
@@ -682,11 +729,9 @@ async function performElectronSignin(username, password) {
     const keys = ensureDeviceKeys();
     const loginSig = signLogin(keys.privateKey, user, hardwareId);
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20000);
-    let response;
-    try {
-      response = await fetch(`${apiBase}/electron-signin-secure`, {
+    const response = await fetchWithTimeout(
+      `${apiBase}/electron-signin-secure`,
+      {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -698,11 +743,10 @@ async function performElectronSignin(username, password) {
           deviceSignature: loginSig.deviceSignature,
           deviceSignatureTimestamp: loginSig.deviceSignatureTimestamp,
         }),
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeout);
-    }
+      },
+      60000,
+      'Giriş sunucusu yanıt vermedi (60 sn). İnternet bağlantınızı kontrol edip tekrar deneyin.',
+    );
 
     const data = await response.json();
     if (!response.ok) {
@@ -730,9 +774,13 @@ async function performElectronSignin(username, password) {
 
     return { success: true, needsContinueChoice: true, user: data.user };
   } catch (e) {
-    const errMsg = e.message || 'Bağlantı hatası';
-    void reportElectronClientError({ username: user, message: errMsg, errorCode: 'SIGNIN_EXCEPTION' });
-    return { success: false, error: errMsg };
+    const errMsg = friendlyNetworkError(e, 'Bağlantı hatası');
+    void reportElectronClientError({
+      username: user,
+      message: errMsg,
+      errorCode: isAbortError(e) ? 'SIGNIN_TIMEOUT' : 'SIGNIN_EXCEPTION',
+    });
+    return { success: false, error: errMsg, errorCode: isAbortError(e) ? 'SIGNIN_TIMEOUT' : undefined };
   }
 }
 
@@ -790,8 +838,8 @@ async function performContinueInBrowser() {
     return { success: true, handoffUrl };
   } catch (e) {
     console.error('performContinueInBrowser:', e);
-    const msg = String(e.message || 'Tarayıcı açılamadı');
-    if (msg.includes('TOKEN_INVALID') || msg.includes('zaten kullanıldı')) {
+    const msg = friendlyNetworkError(e, 'Tarayıcı açılamadı');
+    if (msg.includes('TOKEN_INVALID') || String(e.message || '').includes('zaten kullanıldı')) {
       clearPendingLogin();
       return {
         success: false,
@@ -850,8 +898,8 @@ ipcMain.handle('continue-in-app', async () => {
   } catch (e) {
     console.error('continue-in-app:', e);
     focusLoginWindow();
-    const msg = String(e.message || 'Site açılamadı');
-    if (msg.includes('TOKEN_INVALID') || msg.includes('zaten kullanıldı')) {
+    const msg = friendlyNetworkError(e, 'Site açılamadı');
+    if (msg.includes('TOKEN_INVALID') || String(e.message || '').includes('zaten kullanıldı')) {
       clearPendingLogin();
       return {
         success: false,
@@ -874,20 +922,25 @@ ipcMain.handle('signup', async (_event, { username, password, name }) => {
   const apiBase = config.apiBase.replace(/\/$/, '');
 
   try {
-    const response = await fetch(`${apiBase}/signup`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Hardware-ID': hardwareId,
+    const response = await fetchWithTimeout(
+      `${apiBase}/signup`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Hardware-ID': hardwareId,
+        },
+        body: JSON.stringify({
+          username: String(username || '').trim().toLowerCase(),
+          password,
+          name: String(name || '').trim(),
+          hardwareId,
+          deviceInfo: getDeviceInfo(),
+        }),
       },
-      body: JSON.stringify({
-        username: String(username || '').trim().toLowerCase(),
-        password,
-        name: String(name || '').trim(),
-        hardwareId,
-        deviceInfo: getDeviceInfo(),
-      }),
-    });
+      60000,
+      'Kayıt sunucusu yanıt vermedi (zaman aşımı). Tekrar deneyin.',
+    );
 
     const data = await response.json();
     if (!response.ok) {
@@ -912,11 +965,11 @@ ipcMain.handle('signup', async (_event, { username, password, name }) => {
         'Kayıt alındı. Yönetici hesap ve cihaz onayından sonra giriş yapabilirsiniz.',
     };
   } catch (e) {
-    const errMsg = e.message || 'Bağlantı hatası';
+    const errMsg = friendlyNetworkError(e, 'Bağlantı hatası');
     void reportElectronClientError({
       username: String(username || '').trim().toLowerCase(),
       message: errMsg,
-      errorCode: 'SIGNUP_EXCEPTION',
+      errorCode: isAbortError(e) ? 'SIGNUP_TIMEOUT' : 'SIGNUP_EXCEPTION',
     });
     return { success: false, error: errMsg };
   }

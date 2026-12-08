@@ -43,6 +43,23 @@ if (Test-Path 'package.json') {
   }
 }
 
+# Masaüstü portable (Abort/login düzeltmeleri için) — build/downloads altına kopyalar
+$electronPkg = Join-Path $RepoRoot 'scripts\package-electron-download.ps1'
+$electronClientPkg = Join-Path $RepoRoot 'electron-client\package.json'
+if ((Test-Path $electronPkg) -and (Test-Path $electronClientPkg)) {
+  try {
+    $ver = '1.0.9'
+    try {
+      $ep = Get-Content $electronClientPkg -Raw -Encoding UTF8 | ConvertFrom-Json
+      if ($ep.version) { $ver = [string]$ep.version }
+    } catch { }
+    Write-Host "==> Electron portable derleniyor ($ver)" -ForegroundColor Cyan
+    & powershell -ExecutionPolicy Bypass -File $electronPkg -ProjectRoot $RepoRoot -Version $ver
+  } catch {
+    Write-Host "==> Electron derlemesi atlandı: $($_.Exception.Message)" -ForegroundColor Yellow
+  }
+}
+
 # API servisi (NSSM / görev adı ortamınıza göre değiştirin)
 $apiService = $env:ILSA_API_SERVICE_NAME
 if ($apiService) {

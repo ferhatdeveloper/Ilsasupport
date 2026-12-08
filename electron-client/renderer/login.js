@@ -205,7 +205,12 @@ $('form-signin').addEventListener('submit', async (e) => {
     btn.textContent = 'Giriş yap';
   } else {
     const detail = result.errorCode ? ` (${result.errorCode})` : '';
-    let msg = (result.error || 'Giriş başarısız') + detail;
+    let raw = result.error || 'Giriş başarısız';
+    if (/operation was aborted|AbortError/i.test(raw) || result.errorCode === 'SIGNIN_TIMEOUT') {
+      raw =
+        'Sunucu yanıt vermedi (zaman aşımı). İnternet bağlantınızı kontrol edip tekrar deneyin.';
+    }
+    let msg = raw + detail;
     if (result.errorCode === 'HARDWARE_MISMATCH' || result.errorCode === 'DEVICE_PENDING_APPROVAL') {
       const hw = await window.ilsaDesktop.getHardwareId?.();
       if (hw) msg += `\n\nYöneticiye iletin: Cihaz ID ${hw}`;

@@ -17,7 +17,7 @@ export function useDesktopAppConfig(): DesktopConfig {
     downloadUrl: DESKTOP_PORTABLE_DOWNLOAD_URL,
     downloadFilename: DESKTOP_PORTABLE_FILENAME,
     requiredVersion: '1.0.3',
-    latestVersion: '1.0.6',
+    latestVersion: '1.0.9',
   });
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function useDesktopAppConfig(): DesktopConfig {
           downloadUrl: data.downloadUrl || DESKTOP_PORTABLE_DOWNLOAD_URL,
           downloadFilename: filename,
           requiredVersion: data.requiredVersion || '1.0.3',
-          latestVersion: data.latestVersion || '1.0.6',
+          latestVersion: data.latestVersion || '1.0.9',
         });
       } catch {
         /* varsayılan */

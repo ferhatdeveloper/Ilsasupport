@@ -1,0 +1,28 @@
+appId: com.ilsasupport.desktop
+productName: ILSA Support
+executableName: ilsasupport
+directories:
+  output: release-package-1.0.9
+electronDist: ../tools/electron-dist
+electronVersion: 28.3.3
+files:
+  - main.js
+  - preload.js
+  - remember_auth.js
+  - device_keys.js
+  - sign_proxy.js
+  - web_preload.js
+  - config.json
+  - renderer/**/*
+  - "!renderer/**/*.map"
+win:
+  icon: assets/icon.ico
+  publisherName: ILSA Support
+  legalTrademarks: ILSA Support
+  verifyUpdateCodeSignature: false
+  target:
+    - target: portable
+      arch:
+        - x64
+portable:
+  artifactName: ILSA-Support-${version}.${ext}

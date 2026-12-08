@@ -147,83 +147,109 @@ function AppContent() {
   useEffect(() => {
     let cancelled = false;
 
+    const withBootTimeout = async <T,>(promise: Promise<T>, ms: number): Promise<T | null> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await Promise.race([
+          promise,
+          new Promise<null>((resolve) => {
+            timer = setTimeout(() => resolve(null), ms);
+          }),
+        ]);
+      } catch {
+        return null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };
+
     const bootstrap = async () => {
-      cleanupExpiredTokens();
-      sanitizeLegacyAccessTokenStorage();
+      try {
+        cleanupExpiredTokens();
+        sanitizeLegacyAccessTokenStorage();
 
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('view') === 'admin') {
-        setView('admin');
-      }
-
-      const electronBoot =
-        typeof sessionStorage !== 'undefined' &&
-        sessionStorage.getItem('ilsaElectronBoot') === '1';
-      if (electronBoot && hasValidToken()) {
-        setSecureMode(true);
-        installSignedFetchBridge();
-        const refreshed = await refreshUserMembership();
-        const localUser = refreshed ?? getLocalUser();
-        if (localUser) {
-          if (!cancelled) setUser(localUser);
-          const jwt = getStoredJwtAccessToken();
-          if (jwt && !cancelled) setAccessToken(jwt);
-          sessionStorage.removeItem('ilsaElectronBoot');
-          window.history.replaceState({}, '', stripDesktopAuthFromLocation());
-          if (!cancelled) setLoading(false);
-          return;
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('view') === 'admin') {
+          setView('admin');
         }
-      }
 
-      const browserHandoff = readBrowserHandoffFromLocation();
-      if (browserHandoff) {
-        await handleBrowserHandoff(browserHandoff);
-        return;
-      }
-
-      const desktopAuth = readDesktopAuthFromLocation();
-      if (desktopAuth.secureToken && desktopAuth.hwId) {
-        await handleSecureToken(
-          desktopAuth.secureToken,
-          desktopAuth.hwId,
-          desktopAuth.signPort,
-          desktopAuth.electronShell,
-        );
-        return;
-      }
-
-      const electronToken = params.get('token');
-      if (electronToken) {
-        await handleElectronToken(electronToken);
-        return;
-      }
-
-      if (hasValidToken()) {
-        const localUser = getLocalUser();
-        if (localUser) {
-          setUser(localUser);
+        const electronBoot =
+          typeof sessionStorage !== 'undefined' &&
+          sessionStorage.getItem('ilsaElectronBoot') === '1';
+        if (electronBoot && hasValidToken()) {
           setSecureMode(true);
           installSignedFetchBridge();
-          const existingJwt = getStoredJwtAccessToken();
-          if (existingJwt) setAccessToken(existingJwt);
+          // Yerel kullanıcıyı hemen göster; profil yenileme takılırsa Loading sonsuza kalmasın
+          const cachedUser = getLocalUser();
+          if (cachedUser && !cancelled) setUser(cachedUser);
+          const cachedJwt = getStoredJwtAccessToken();
+          if (cachedJwt && !cancelled) setAccessToken(cachedJwt);
 
-          const hydrated = await hydrateSecureSession();
-          if (!cancelled && hydrated) {
-            setUser(hydrated.user);
-            if (hydrated.accessToken) setAccessToken(hydrated.accessToken);
-          } else if (!cancelled) {
+          const refreshed = await withBootTimeout(refreshUserMembership(), 20000);
+          const localUser = refreshed ?? cachedUser ?? getLocalUser();
+          if (localUser) {
+            if (!cancelled) setUser(localUser);
             const jwt = getStoredJwtAccessToken();
-            if (jwt) setAccessToken(jwt);
-            const refreshed = await refreshUserMembership();
-            if (refreshed) setUser(refreshed);
+            if (jwt && !cancelled) setAccessToken(jwt);
+            sessionStorage.removeItem('ilsaElectronBoot');
+            window.history.replaceState({}, '', stripDesktopAuthFromLocation());
+            return;
           }
-          if (!cancelled) setLoading(false);
+          sessionStorage.removeItem('ilsaElectronBoot');
+        }
+
+        const browserHandoff = readBrowserHandoffFromLocation();
+        if (browserHandoff) {
+          await handleBrowserHandoff(browserHandoff);
           return;
         }
-      }
 
-      await checkSession();
-      if (!cancelled) setLoading(false);
+        const desktopAuth = readDesktopAuthFromLocation();
+        if (desktopAuth.secureToken && desktopAuth.hwId) {
+          await handleSecureToken(
+            desktopAuth.secureToken,
+            desktopAuth.hwId,
+            desktopAuth.signPort,
+            desktopAuth.electronShell,
+          );
+          return;
+        }
+
+        const electronToken = params.get('token');
+        if (electronToken) {
+          await handleElectronToken(electronToken);
+          return;
+        }
+
+        if (hasValidToken()) {
+          const localUser = getLocalUser();
+          if (localUser) {
+            if (!cancelled) setUser(localUser);
+            if (!cancelled) setSecureMode(true);
+            installSignedFetchBridge();
+            const existingJwt = getStoredJwtAccessToken();
+            if (existingJwt && !cancelled) setAccessToken(existingJwt);
+
+            const hydrated = await withBootTimeout(hydrateSecureSession(), 20000);
+            if (!cancelled && hydrated) {
+              setUser(hydrated.user);
+              if (hydrated.accessToken) setAccessToken(hydrated.accessToken);
+            } else if (!cancelled) {
+              const jwt = getStoredJwtAccessToken();
+              if (jwt) setAccessToken(jwt);
+              const refreshed = await withBootTimeout(refreshUserMembership(), 20000);
+              if (refreshed) setUser(refreshed);
+            }
+            return;
+          }
+        }
+
+        await checkSession();
+      } catch (error) {
+        console.error('Oturum başlatma hatası:', error);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     };
 
     void bootstrap();
@@ -285,12 +311,15 @@ function AppContent() {
   };
 
   const handleBrowserHandoff = async (handoffId: string) => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 30000);
     try {
       setLoading(true);
       const response = await fetch(`${apiFunctionsBase}/redeem-browser-handoff`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ handoffId }),
+        signal: controller.signal,
       });
 
       const result = await readResponseJson<{
@@ -326,8 +355,17 @@ function AppContent() {
       }
     } catch (error) {
       console.error('Browser handoff hatası:', error);
-      toast.error('Tarayıcı oturumu açılamadı');
+      const aborted =
+        error instanceof DOMException
+          ? error.name === 'AbortError'
+          : /aborted|AbortError/i.test(String((error as Error)?.message || error || ''));
+      toast.error(
+        aborted
+          ? 'Tarayıcı oturumu zaman aşımına uğradı. Masaüstünden tekrar deneyin.'
+          : 'Tarayıcı oturumu açılamadı',
+      );
     } finally {
+      window.clearTimeout(timeout);
       setLoading(false);
     }
   };
@@ -501,7 +539,7 @@ function AppContent() {
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-purple-900 to-pink-900">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="mt-4 text-white">Loading...</p>
+          <p className="mt-4 text-white">Yükleniyor...</p>
         </div>
       </div>
       </>
